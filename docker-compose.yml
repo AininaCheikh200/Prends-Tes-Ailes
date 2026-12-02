@@ -1,3 +1,4 @@
+name: nightshift
 services:
   web:
     build: .

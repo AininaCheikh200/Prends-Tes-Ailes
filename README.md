@@ -1,0 +1,150 @@
+# NightShift · La Nuit de l'Info 2026
+
+Site de l'équipe **NightShift** (SupNum, Mauritanie) pour La Nuit de l'Info 2026, conçu pour le défi « Prends tes ailes ! » : au plus 300 Mo de mémoire, onglet et serveur compris.
+
+> **État actuel :** le socle technique est prêt et mesuré : routeur, serveur, build, optimisation d'images, outils de mesure, pages légales.
+> Les fonctionnalités du sujet national restent à développer après sa publication (voir « Ajouter une page » ci-dessous).
+
+## Pile technique
+
+- **Front-end :** HTML, une feuille CSS et JavaScript natif en ES modules. Aucun framework, aucune dépendance d'exécution.
+- **Build :** [esbuild](https://esbuild.github.io/) (bundling, tree-shaking, code splitting par page, minification) et précompression Brotli/gzip.
+- **Images :** [sharp](https://sharp.pixelplumbing.com/), uniquement au build : AVIF + WebP redimensionnés, `srcset`/`sizes`.
+- **Serveur :** Node.js sans framework (`node:http`). Il sert les fichiers en flux, avec en-têtes de sécurité et rate limiting.
+- **Conteneur :** Docker, limité à 300 Mo (`mem_limit: 300m`).
+
+## Prérequis
+
+- Node.js ≥ 22.9 (testé avec 26.13.1)
+- npm
+- Docker et Docker Compose v2 (facultatif)
+- Google Chrome (pour `scripts/measure-memory.mjs`)
+
+## Installation et lancement local
+
+```bash
+npm ci
+```
+
+Développement (sert `src/` directement, sans build) :
+
+```bash
+npm run dev
+```
+
+→ http://127.0.0.1:8080
+
+Production locale :
+
+```bash
+npm run build
+```
+
+```bash
+npm start
+```
+
+Tests :
+
+```bash
+npm test
+```
+
+## Scripts
+
+| Commande | Rôle |
+|---|---|
+| `npm run dev` | Serveur de développement sur `src/` |
+| `npm run build` | Build de production dans `dist/` et tableau des tailles |
+| `npm start` | Sert `dist/` en production (`--lite-mode`, tas plafonné à 48 Mo) |
+| `npm run optimize-images` | Optimise toutes les images de `assets/` vers `src/img/` |
+| `npm test` | Tests unitaires et tests de sécurité du serveur (`node --test`) |
+| `npm run audit` | Audit des dépendances d'exécution |
+| `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
+
+## Docker
+
+```bash
+docker compose up -d --build
+```
+
+```bash
+docker stats --no-stream
+```
+
+```bash
+docker compose down
+```
+
+L'image finale contient Node, `server/` et `dist/` : aucun `node_modules`. Le conteneur tourne avec l'utilisateur `node`, un système de fichiers en lecture seule, `cap_drop: ALL`, `no-new-privileges`, `mem_limit: 300m` et `pids_limit: 64`.
+
+## Variables d'environnement
+
+Toutes sont facultatives. Voir `.env.example` ; `npm start` lit `.env` s'il existe. Ne jamais versionner `.env`.
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `NODE_ENV` | — | `production` active le cache long des fichiers à empreinte |
+| `PORT` | `8080` | Port d'écoute |
+| `HOST` | `127.0.0.1` | Adresse d'écoute (`0.0.0.0` dans Docker) |
+| `RATE_LIMIT` | `600` | Requêtes par IP et par minute avant une réponse 429 |
+| `TRUST_PROXY` | `0` | `1` : lit l'IP depuis `X-Forwarded-For`, seulement derrière un proxy de confiance |
+| `HSTS` | `0` | `1` : envoie `Strict-Transport-Security`, seulement si le site est servi en HTTPS |
+| `MEM_LOG` | `0` | `1` : affiche la RSS et le tas du serveur toutes les 30 s |
+
+## Déploiement
+
+- **Avec Docker** (recommandé, c'est ce qui permet de mesurer le serveur) : `docker compose up -d --build` derrière un proxy HTTPS, avec `TRUST_PROXY=1` et `HSTS=1`.
+- **Hébergement statique :** déployer `dist/` et configurer chez l'hébergeur (1) le renvoi des routes sans extension vers `index.html` et (2) les en-têtes de `SECURITY_HEADERS` dans `server/server.mjs`. Sans COOP/COEP, le bouton de mesure de `/memoire` est désactivé.
+
+## Structure
+
+```
+src/                 site (servi tel quel en développement)
+  index.html         coquille : en-tête, <main id="app">, pied de page
+  css/main.css       design tokens et styles (polices système, thème clair et sombre)
+  js/app.js          routeur, un import() dynamique par page, nettoyage par AbortController
+  js/pages/*.js      une page = un module : export title + export default mount(root, { signal })
+  js/lib/            api.js (pagination + cache LRU), paginated-list.js, picture.js, bounded-cache.js
+  img/               images générées par optimize-images (+ images.js)
+assets/              images sources
+server/              serveur statique sans dépendance + rate limiter
+scripts/             build, optimize-images, measure-memory, measure.md
+docs/memoire.md      techniques, protocole et mesures mémoire
+test/                tests node:test
+```
+
+## Ajouter une page (pendant la nuit)
+
+1. Créer `src/js/pages/ma-page.js` :
+   ```js
+   export const title = 'Ma page';
+   export default function mount(root, { signal }) {
+     root.innerHTML = `<h1 tabindex="-1">Ma page</h1>`;   // contenu statique uniquement
+     root.querySelector('h1').addEventListener('click', () => {}, { signal }); // toujours { signal }
+     const t = setInterval(() => {}, 1000);
+     signal.addEventListener('abort', () => clearInterval(t), { once: true });
+   }
+   ```
+2. L'ajouter à `routes` dans `src/js/app.js`, et au menu de `src/index.html` si besoin.
+3. Données utilisateur : `textContent`, jamais `innerHTML`. Listes de plus de 50 éléments : `mountPaginatedList()`.
+4. Ajouter la route à `--routes` de `scripts/measure-memory.mjs`, relancer la mesure et mettre à jour `docs/memoire.md`.
+
+## Sécurité
+
+Couvert par les tests automatiques (`test/server.test.mjs`) : traversée de répertoires (`..`, `%2e%2e`, `%2f`, `%5c`, octet nul), fichiers cachés (`.env`), méthodes autres que GET et HEAD (405), rate limiting (429), présence des en-têtes de sécurité.
+En-têtes envoyés : CSP stricte (`default-src 'self'`, ni script inline ni style inline), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP, COEP, CORP et `X-Frame-Options`. Le serveur n'envoie pas de `X-Powered-By`.
+Pas encore de comptes, de base de données ni de formulaires. Si le sujet en demande, il faudra ajouter le hachage Argon2id, des sessions sécurisées, une protection CSRF et des requêtes SQL paramétrées, avec leurs tests.
+
+## À fournir par l'équipe avant la remise
+
+- [ ] Le sujet national et ses « éléments attendus »
+- [ ] Mentions légales : responsable de la publication, adresse électronique de contact, hébergeur (nom, adresse, contact). Ces champs apparaissent en surligné jaune « À compléter » sur le site.
+- [ ] Confidentialité : durée de conservation des journaux de l'hébergeur et adresse de contact
+- [ ] Cadre juridique applicable selon le lieu d'hébergement et le public visé (en Mauritanie, la loi n° 2017-020 sur la protection des données à caractère personnel ; le RGPD si le site vise des personnes dans l'UE), à faire vérifier
+- [ ] Mesures officielles : Gestionnaire de tâches de Chrome fenêtré et `docker stats` (voir `scripts/measure.md`)
+- [ ] Licences de toute image ou ressource ajoutée dans `assets/`
+
+## Licences
+
+Code, textes, logo et favicon : réalisés par l'équipe. Polices : celles du système de l'utilisateur, aucune police n'est distribuée. Aucune ressource tierce n'est intégrée pour le moment.

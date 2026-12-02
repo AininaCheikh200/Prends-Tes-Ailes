@@ -85,4 +85,4 @@ for (const r of rows) console.log(`${r.file.padEnd(44)}${kb(r.raw)} ${kb(r.gz)} 
 const initial = rows.filter((r) => ['index.html', appJs.slice(1), mainCss.slice(1), 'favicon.svg'].includes(r.file));
 const sum = (k) => initial.reduce((s, r) => s + (r[k] ?? r.raw), 0);
 console.log(`\nChargement initial (HTML + app.js + CSS + favicon, hors chunk de page) : ${kb(sum('raw'))} Ko brut, ${kb(sum('br'))} Ko br\n`);
-await writeFile(path.join(DIST, '..', 'docs', 'build-sizes.json'), JSON.stringify({ generated: new Date().toISOString(), files: rows }, null, 2) + '\n').catch(() => {});
+await writeFile(path.join(DIST, '..', 'docs', 'build-sizes.json'), JSON.stringify({ files: rows }, null, 2) + '\n').catch(() => {});

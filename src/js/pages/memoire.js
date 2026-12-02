@@ -88,7 +88,9 @@ export default function mount(root, { signal }) {
         el.uasm.textContent = fmt(m.bytes);
         el.uasmNote.textContent = `JS + DOM de cette page, ${new Date().toLocaleTimeString('fr-FR')}`;
       } catch (err) {
-        if (!signal.aborted) el.uasm.textContent = 'échec';
+        if (signal.aborted) return;
+        el.uasm.textContent = 'indisponible';
+        el.uasmNote.textContent = `${err.name} : utilisez Chrome ou Edge de bureau`;
       } finally {
         if (!signal.aborted) el.measure.disabled = false;
       }

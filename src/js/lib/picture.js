@@ -12,16 +12,18 @@ export function picture(img, { alt, sizes = img.sizes, eager = false, className 
   source.srcset = srcset(img.avif);
   source.sizes = sizes;
   const i = document.createElement('img');
-  i.srcset = srcset(img.webp);
-  i.sizes = sizes;
-  i.src = img.webp.at(-1)[0];
+  // loading/decoding/sizes MUST be set before src/srcset: Chrome starts fetching a detached
+  // <img> as soon as src is assigned, which would defeat lazy loading.
+  i.loading = eager ? 'eager' : 'lazy';
+  i.decoding = 'async';
+  if (eager) i.fetchPriority = 'high';
   i.width = img.width;
   i.height = img.height;
   i.alt = alt;
-  i.decoding = 'async';
-  i.loading = eager ? 'eager' : 'lazy';
-  if (eager) i.fetchPriority = 'high';
   if (className) i.className = className;
+  i.sizes = sizes;
+  i.srcset = srcset(img.webp);
+  i.src = img.webp.at(-1)[0];
   el.append(source, i);
   return el;
 }

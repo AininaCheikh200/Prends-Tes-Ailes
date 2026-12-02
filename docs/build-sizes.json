@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-02T17:39:54.848Z",
+  "generated": "2026-12-02T17:48:47.356Z",
   "files": [
     {
       "file": "css/main-PNFDHRL7.css",
@@ -14,16 +14,22 @@
       "br": 178
     },
     {
-      "file": "index.html",
-      "raw": 1647,
-      "gz": 826,
-      "br": 629
+      "file": "img/images.js",
+      "raw": 66,
+      "gz": null,
+      "br": null
     },
     {
-      "file": "js/app-L7OXYPVB.js",
+      "file": "index.html",
+      "raw": 1647,
+      "gz": 823,
+      "br": 634
+    },
+    {
+      "file": "js/app-QML6IKY6.js",
       "raw": 1926,
       "gz": 1029,
-      "br": 879
+      "br": 883
     },
     {
       "file": "js/chunks/confidentialite-6STLQEDN.js",
@@ -38,10 +44,10 @@
       "br": 619
     },
     {
-      "file": "js/chunks/memoire-SBV753ZD.js",
-      "raw": 4000,
-      "gz": 1843,
-      "br": 1604
+      "file": "js/chunks/memoire-XVYVJAFL.js",
+      "raw": 4085,
+      "gz": 1868,
+      "br": 1622
     },
     {
       "file": "js/chunks/mentions-legales-J7BEBQG4.js",

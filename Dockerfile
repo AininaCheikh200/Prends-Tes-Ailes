@@ -16,5 +16,6 @@ COPY --chown=node:node --from=build /app/dist ./dist
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1:8080/healthz || exit 1
-# Cap the V8 heap well under the container limit: the server holds no data in memory.
-CMD ["node", "--max-old-space-size=48", "server/server.mjs", "--root=dist"]
+# Heap capped well under the container limit (the server holds no data in memory).
+# --lite-mode disables the optimizing compilers: measured RSS after 9000 requests 93 MB -> 57 MB (docs/memoire.md).
+CMD ["node", "--max-old-space-size=48", "--lite-mode", "server/server.mjs", "--root=dist"]

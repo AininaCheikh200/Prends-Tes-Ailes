@@ -1,0 +1,65 @@
+{
+  "generated": "2026-12-02T17:39:54.848Z",
+  "files": [
+    {
+      "file": "css/main-PNFDHRL7.css",
+      "raw": 4516,
+      "gz": 1674,
+      "br": 1443
+    },
+    {
+      "file": "favicon.svg",
+      "raw": 254,
+      "gz": 198,
+      "br": 178
+    },
+    {
+      "file": "index.html",
+      "raw": 1647,
+      "gz": 826,
+      "br": 629
+    },
+    {
+      "file": "js/app-L7OXYPVB.js",
+      "raw": 1926,
+      "gz": 1029,
+      "br": 879
+    },
+    {
+      "file": "js/chunks/confidentialite-6STLQEDN.js",
+      "raw": 1415,
+      "gz": 720,
+      "br": 641
+    },
+    {
+      "file": "js/chunks/home-RDT5JAPX.js",
+      "raw": 1312,
+      "gz": 685,
+      "br": 619
+    },
+    {
+      "file": "js/chunks/memoire-SBV753ZD.js",
+      "raw": 4000,
+      "gz": 1843,
+      "br": 1604
+    },
+    {
+      "file": "js/chunks/mentions-legales-J7BEBQG4.js",
+      "raw": 1055,
+      "gz": 552,
+      "br": 488
+    },
+    {
+      "file": "js/chunks/not-found-T2CDISG6.js",
+      "raw": 259,
+      "gz": 210,
+      "br": 164
+    },
+    {
+      "file": "robots.txt",
+      "raw": 23,
+      "gz": null,
+      "br": null
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+# NightShift · Nuit de l'Info 2026
+
+Team site for the « Prends tes ailes ! » challenge: **≤ 300 MB total memory (browser tab + server)**.
+Internal targets: Chrome tab < 50 MB, server RSS < 100 MB, flat memory over a long session.
+Every change is judged against that budget. Full details: `README.md`, `docs/memoire.md`.
+
+## Stack (do not change)
+- Vanilla HTML/CSS/JS ES modules. **No framework, no runtime dependency, no CSS framework, no icon library,
+  no web fonts.** Do not add React, Tailwind, shadcn, Radix, Lucide, etc. They break the challenge.
+- Build: esbuild (`scripts/build.mjs`), precompressed Brotli/gzip. Images: sharp at build time only.
+- Server: `node:http` with no framework (`server/server.mjs`), strict CSP (no inline script, no inline `style="..."`).
+- Site text is in French.
+
+## Commands
+- `npm run dev`: serves `src/` (port from `PORT`, see `.claude/launch.json`: dev=5173, prod=8080)
+- `npm run build`, then `npm start`: production on `dist/`
+- `npm test`: node:test (`test/`)
+- `node scripts/check-ui.mjs --url=http://127.0.0.1:8080`: 31 UI checks in real Chrome (prod server running)
+- `node scripts/measure-memory.mjs`: memory measurement, protocol in `scripts/measure.md`
+
+## Page contract (src/js/pages/*.js)
+- `export const title` + `export default function mount(root, { signal })`
+- Every `addEventListener` passes `{ signal }`; timers/observers stop on `signal` abort.
+- User data goes through `textContent`, never `innerHTML`. Lists > 50 items: `mountPaginatedList()`.
+- Typography: `--fs-*` / `--step-*` variables, weights 400/600/700 only.
+- `matchMedia()` once per module, never inside `mount()` (measured leak).
+- New route: add to `routes` in `src/js/app.js`, `--routes` in `scripts/measure-memory.mjs`, `PAGES` in
+  `scripts/check-ui.mjs`; re-measure, then update `docs/memoire.md` and `src/js/data/mesures.js`.
+
+## Don't touch without asking
+- `server/server.mjs` security headers / CSP, `server/rate-limit.mjs`
+- Memory flags in `package.json` `start` and `.claude/launch.json` (`--max-old-space-size=48 --lite-mode`)
+- `Dockerfile` / `docker-compose.yml` limits (`mem_limit: 300m`, read-only FS, `cap_drop`)
+- Measured numbers in `docs/memoire.md`: only replace them with new measurements, never estimate.
+
+## Working style
+- Verify UI changes in the preview browser (launch config `dev` or `prod`), then run `check-ui.mjs`.
+- Challenge texts (défis) go in `docs/defis/`; the `rubric-checker` agent reads them.

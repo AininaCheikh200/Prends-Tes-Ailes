@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/**)",
+      "Read(./dist/**)",
+      "Read(./package-lock.json)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/*.heapsnapshot)",
+      "Read(./src/img/**/*.avif)",
+      "Read(./src/img/**/*.webp)"
+    ]
+  }
+}

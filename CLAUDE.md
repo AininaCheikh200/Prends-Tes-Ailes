@@ -37,5 +37,8 @@ Every change is judged against that budget. Full details: `README.md`, `docs/mem
 - Measured numbers in `docs/memoire.md`: only replace them with new measurements, never estimate.
 
 ## Working style
+- For orientation, read `docs/diagrams/modules.mmd` (which page imports which module; regenerate it with
+  `npm run diagrams` after adding modules). Always read the code itself before changing it. The SVGs are for
+  humans only (reads denied). The other `.mmd` files are hand-written summaries and may lag behind the code.
 - Verify UI changes in the preview browser (launch config `dev` or `prod`), then run `check-ui.mjs`.
 - Challenge texts (défis) go in `docs/defis/`; the `rubric-checker` agent reads them.

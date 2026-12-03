@@ -8,7 +8,8 @@
       "Read(./.env.*)",
       "Read(./**/*.heapsnapshot)",
       "Read(./src/img/**/*.avif)",
-      "Read(./src/img/**/*.webp)"
+      "Read(./src/img/**/*.webp)",
+      "Read(./docs/diagrams/*.svg)"
     ]
   },
   "hooks": {

@@ -4,6 +4,7 @@ import { svg, arrowRight, map, hourglass, headphones, keyboard, contrast, gauge 
 import { getIndex } from '../lib/musee-data.js';
 import { el, picto, plural, tourCard } from '../lib/musee-ui.js';
 import { reducedMotion } from '../lib/reveal.js';
+import { mountAtelier } from '../lib/atelier.js';
 
 export const title = '';
 
@@ -72,10 +73,26 @@ export default async function mount(root, { signal, initial }) {
         </ul>
       </div>
     </section>
+
+    <section class="section atelier-section" id="atelier" aria-labelledby="atelier-title">
+      <div class="wrap">
+        <div class="section-head">
+          <p class="section-num">04</p>
+          <h2 id="atelier-title">Et vous, que construirez-vous d'ici 2046 ?</h2>
+          <p class="section-lead">Chaque réussite de ce musée a d'abord été l'idée de quelqu'un. Imaginez la vôtre : elle sera exposée ici, comme un souvenir du futur.</p>
+        </div>
+        <div class="atelier" data-k="atelier"></div>
+        <p class="atelier-links">
+          <a class="link-arrow" href="/collection?type=reel">S'inspirer des réussites réelles ${svg(arrowRight)}</a>
+          <a class="link-arrow" href="/visite/souvenirs-du-futur">Revoir nos souvenirs de 2046 ${svg(arrowRight)}</a>
+        </p>
+      </div>
+    </section>
   `;
 
   const k = {};
   for (const n of root.querySelectorAll('[data-k]')) k[n.dataset.k] = n;
+  mountAtelier(k.atelier, { signal }); // works even if the museum data cannot be loaded
 
   let index;
   try {
@@ -116,11 +133,11 @@ export default async function mount(root, { signal, initial }) {
 
   // --- Plan: six permanent rooms + the ephemeral exhibition ---
   const cards = index.salles.map((s, i) => {
-    const a = el('a', 'room-card');
+    const a = el('a', `room-card${s.insolite ? ' room-card--insolite' : ''}`);
     a.href = `/salle/${s.id}`;
     a.append(
       picto(s.picto),
-      el('span', 'room-num', `Salle ${String(i + 1).padStart(2, '0')}`),
+      el('span', 'room-num', `Salle ${String(i + 1).padStart(2, '0')}${s.insolite ? ' · collection insolite' : ''}`),
       el('strong', 'room-name', s.nom),
     );
     a.append(
@@ -143,7 +160,7 @@ export default async function mount(root, { signal, initial }) {
       el(
         'span',
         'room-count',
-        `${plural(eph.etapes.length, 'œuvre imaginée', 'œuvres imaginées')} · avant qu’elles ne s’effacent`,
+        `${plural(eph.etapes.length, 'œuvre imaginée', 'œuvres imaginées')} · ${eph.fin}, avant qu’elles ne s’effacent`,
       ),
     );
     cards.push(a);

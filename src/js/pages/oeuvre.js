@@ -35,7 +35,8 @@ export default async function mount(root, { signal, params }) {
   const { oeuvre: o, salle, voisines, index } = data;
   document.title = `${o.titre} · NightShift`;
 
-  const article = el('article', 'wrap cartel');
+  // An imagined exhibit "resurfaces" like a memory (one-shot, off with reduced motion); its year fades.
+  const article = el('article', `wrap cartel${o.futur ? ' is-futur resurface' : ''}`);
   const crumbs = el('nav', 'crumbs');
   crumbs.setAttribute('aria-label', 'Fil d’Ariane');
   const home = el('a', '', 'Le musée');

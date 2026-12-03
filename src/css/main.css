@@ -2517,6 +2517,145 @@ code {
   padding-block: var(--s9);
 }
 
+/* ---------- Memories of the future: they resurface, then fade ---------- */
+/* One-shot: an imagined exhibit comes back into focus like a memory (reduced motion: instant). */
+.resurface {
+  animation: resurface 0.9s var(--ease-out) backwards;
+}
+@keyframes resurface {
+  from {
+    opacity: 0.2;
+    filter: blur(6px);
+  }
+}
+/* The big year of an imagined exhibit fades out. Decorative only: the year is repeated,
+   at full contrast, in the label's details below. */
+.cartel.is-futur .cartel-year {
+  color: var(--moon);
+  -webkit-mask-image: linear-gradient(90deg, #000 35%, transparent 105%);
+  mask-image: linear-gradient(90deg, #000 35%, transparent 105%);
+}
+.ephemere-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s3);
+  max-width: 44rem;
+  padding: var(--s3) var(--s4);
+  border: 1px dashed var(--moon);
+  border-radius: var(--radius);
+  background: var(--moon-soft);
+  color: var(--text);
+  font-size: var(--fs-sm);
+}
+.ephemere-banner .icon {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--moon);
+}
+
+/* ---------- The unusual collection stands apart on the plan ---------- */
+.room-card--insolite {
+  border-color: var(--accent);
+  background-color: var(--surface);
+  background-image: radial-gradient(var(--accent-soft) 1.5px, transparent 1.5px);
+  background-size: 14px 14px;
+}
+.room-card--insolite .room-num {
+  color: var(--accent);
+}
+
+/* ---------- Atelier du futur ---------- */
+.atelier {
+  display: grid;
+  gap: var(--s6);
+}
+@media (min-width: 56rem) {
+  .atelier {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+.atelier-form {
+  display: grid;
+  gap: var(--s5);
+  justify-items: start;
+  padding: var(--s6);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.atelier-form .field {
+  width: 100%;
+}
+.field input[type='text'],
+.field input[type='number'],
+.field textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+}
+.field input[type='number'] {
+  max-width: 9rem;
+}
+.field textarea {
+  resize: vertical;
+  min-height: 6rem;
+}
+.field input:focus-visible,
+.field textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.field [aria-invalid='true'] {
+  border-color: var(--danger);
+}
+.field-error {
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+.field-hint {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.atelier-preview {
+  display: grid;
+}
+.atelier-empty {
+  display: grid;
+  gap: var(--s2);
+  align-content: center;
+  min-height: 14rem;
+  padding: var(--s6);
+  color: var(--muted);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+.atelier-card-title {
+  font-size: var(--step-2);
+}
+.atelier-card-title:focus {
+  outline: none;
+}
+.atelier-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3) var(--s6);
+  margin-top: var(--s5);
+}
+.tour-build {
+  display: grid;
+  gap: var(--s3);
+  justify-items: start;
+  padding: var(--s5);
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
 /* ---------- Page transitions (View Transitions API, same document) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   html {

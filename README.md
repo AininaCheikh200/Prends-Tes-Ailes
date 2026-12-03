@@ -6,7 +6,7 @@
 
 | Page | Adresse | Ce qu'on y fait |
 |---|---|---|
-| Plan du musée | `/` | Frise de toutes les œuvres de 2006 à 2046, plan des 6 salles et de l'exposition éphémère, visites conseillées, engagements d'accessibilité |
+| Plan du musée | `/` | Frise de toutes les œuvres de 2006 à 2046, plan des 6 salles (dont la collection insolite) et de l'exposition éphémère, visites conseillées, engagements d'accessibilité, « atelier du futur » où le visiteur expose sa propre réussite de 2046 |
 | Salle thématique | `/salle/<id>` | Les œuvres dans l'ordre du temps : le réel, puis la limite « 2026 · aujourd'hui », puis les souvenirs du futur |
 | Cartel d'une œuvre | `/oeuvre/<id>` | Texte, date, auteurs, nature (réelle ou imaginée), audioguide, visites qui passent par elle, œuvres voisines |
 | Collection | `/collection` | Recherche (sans accents), filtres par salle et par nature, pagination par 12, filtres partageables dans l'adresse |
@@ -92,7 +92,7 @@ node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 | `npm run audit` | Audit des dépendances d'exécution |
 | `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
 | `npm run diagrams` | Régénère les diagrammes de `docs/architecture.md` (mermaid-cli requis : `npm i -g @mermaid-js/mermaid-cli`) |
-| `node scripts/check-ui.mjs` | 70 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, erreurs console et CSP |
+| `node scripts/check-ui.mjs` | 75 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, erreurs console et CSP |
 
 ## Docker
 
@@ -174,7 +174,7 @@ test/                tests node:test
 
 Couvert par les tests automatiques (`test/server.test.mjs`) : traversée de répertoires (`..`, `%2e%2e`, `%2f`, `%5c`, octet nul), fichiers cachés (`.env`), méthodes autres que GET et HEAD (405), rate limiting (429), présence des en-têtes de sécurité.
 En-têtes envoyés : CSP stricte (`default-src 'self'`, ni script inline ni style inline), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP, COEP, CORP et `X-Frame-Options`. Le serveur n'envoie pas de `X-Powered-By`.
-Le musée n'a ni compte, ni base de données, ni formulaire envoyé au serveur (la recherche de la collection fonctionne dans le navigateur). Si une fonctionnalité en demande, il faudra ajouter le hachage Argon2id, des sessions sécurisées, une protection CSRF et des requêtes SQL paramétrées, avec leurs tests.
+Le musée n'a ni compte, ni base de données, ni formulaire envoyé au serveur : la recherche de la collection et « l'atelier du futur » fonctionnent entièrement dans le navigateur, sans rien enregistrer. Le texte saisi dans l'atelier est affiché avec `textContent` (testé avec du HTML injecté). Si une fonctionnalité en demande, il faudra ajouter le hachage Argon2id, des sessions sécurisées, une protection CSRF et des requêtes SQL paramétrées, avec leurs tests.
 
 ## À fournir par l'équipe avant la remise
 

@@ -48,6 +48,7 @@ export const salles = [
   },
   {
     id: 'curiosites',
+    insolite: true, // la collection insolite du sujet : présentée à part sur le plan
     nom: 'Cabinet de curiosités',
     court: 'Curiosités',
     picto: 'star',
@@ -480,6 +481,8 @@ export const visites = [
     titre: 'Souvenirs du futur',
     pour: 'Exposition éphémère',
     ephemere: true,
+    // Pas de date inventée : l'exposition dure le temps de la nuit, comme La Nuit de l'Info.
+    fin: 'jusqu’au lever du soleil',
     description:
       'Tout ce que nous avons aperçu en 2046, avant que ces souvenirs ne s’effacent. Ces œuvres sont imaginées.',
     etapes: 'futur', // toutes les œuvres imaginées, dans l'ordre chronologique

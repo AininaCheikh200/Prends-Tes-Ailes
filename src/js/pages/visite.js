@@ -1,7 +1,7 @@
 // A guided tour, one exhibit at a time. The step is in the URL (?etape=N) so a reload keeps
 // the visitor's place. Each step loads only its own room file (cached, bounded).
 // Keyboard: left/right arrows change step. A finished tour shows a clear end state.
-import { svg, arrowLeft, arrowRight, check } from '../lib/icons.js';
+import { svg, arrowLeft, arrowRight, check, hourglass } from '../lib/icons.js';
 import { getIndex, getSalle } from '../lib/musee-data.js';
 import { el, badge, stateMessage, plural, tourCard } from '../lib/musee-ui.js';
 import { audioguideButton } from '../lib/audioguide.js';
@@ -59,6 +59,14 @@ export default async function mount(root, { signal, params }) {
     : `Visite guidée · ${tour.pour}`;
   root.querySelector('h1').textContent = tour.titre;
   root.querySelector('.lead').textContent = `${tour.description} ${plural(total, 'étape', 'étapes')}.`;
+  if (tour.ephemere) {
+    const banner = el('p', 'ephemere-banner');
+    banner.innerHTML = svg(hourglass);
+    banner.append(
+      `Exposition éphémère, ouverte ${tour.fin ?? 'le temps de la nuit'}. Ces souvenirs s’effacent : visitez-les tant qu’ils sont là.`,
+    );
+    root.querySelector('.lead').after(banner);
+  }
   const stage = root.querySelector('.tour-stage');
   const fill = root.querySelector('.tour-progress-fill');
   const dots = root.querySelector('.tour-dots');
@@ -106,6 +114,19 @@ export default async function mount(root, { signal, params }) {
         el('h2', '', 'Visite terminée'),
         el('p', 'lead', `Vous avez parcouru ${plural(total, 'œuvre', 'œuvres')}. Merci de votre visite !`),
       );
+      const build = el('div', 'tour-build');
+      build.append(
+        el(
+          'p',
+          '',
+          'Toutes ces réussites ont commencé par l’idée de quelqu’un. Et vous, que construirez-vous d’ici 2046 ?',
+        ),
+      );
+      const atelier = el('a', 'btn btn-primary', 'Imaginer ma réussite de 2046');
+      atelier.href = '/#atelier';
+      atelier.insertAdjacentHTML('beforeend', svg(arrowRight, 'icon-nudge'));
+      build.append(atelier);
+      card.append(build);
       const others = el('ul', 'tour-cards');
       others.append(
         ...index.visites
@@ -116,7 +137,7 @@ export default async function mount(root, { signal, params }) {
       card.append(el('p', 'footer-title', 'Prolonger la visite'), others);
     } else {
       const s = steps[step - 1];
-      card = el('article', `tour-card-step${s.futur ? ' is-futur' : ''}`);
+      card = el('article', `tour-card-step${s.futur ? ' is-futur resurface' : ''}`);
       card.append(el('p', 'cartel-year', String(s.annee)));
       const h2 = el('h2', '', s.titre);
       card.append(h2, badge(s.futur));

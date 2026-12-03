@@ -150,17 +150,17 @@ Valeurs du 3 décembre 2026 sur le **musée complet** (section 7), parcours de 1
 | Mesure | Valeur | Statut |
 |---|---|---|
 | Empreinte de l'onglet, Gestionnaire de tâches de Chrome, Chrome fenêtré | à mesurer | **non mesuré** (chiffre officiel à relever à la main, voir `scripts/measure.md`) |
-| Empreinte du processus de l'onglet, Chrome headless | 45,1 à 47,25 Mo (pire valeur : 47,25 Mo après 110 navigations) | mesuré (`footprint` macOS) |
-| Empreinte après 1100 navigations | 46,36 Mo | mesuré |
-| Empreinte au premier chargement de l'accueil | 35,3 à 35,6 Mo | mesuré |
-| Mémoire JS + DOM de la page (`measureUserAgentSpecificMemory`) | 0,75 Mo au chargement, 1,30 Mo après 1100 navigations | mesuré |
-| Tas JS utilisé | 0,70 à 1,18 Mo | mesuré |
-| Éléments dans le document | 349 (accueil, avec la frise de 37 œuvres) | mesuré |
-| Nœuds DOM vivants (Performance.getMetrics) | 657, constant | mesuré |
-| Écouteurs JS | 5, constant | mesuré |
+| Empreinte du processus de l'onglet, Chrome headless | 45,5 à 47,81 Mo (pire valeur : 47,81 Mo après 110 navigations) | mesuré (`footprint` macOS) |
+| Empreinte après 1100 navigations | 46,78 Mo | mesuré |
+| Empreinte au premier chargement de l'accueil (avec l'atelier du futur) | 36,5 à 36,8 Mo | mesuré |
+| Mémoire JS + DOM de la page (`measureUserAgentSpecificMemory`) | 0,78 Mo au chargement, 1,33 Mo après 1100 navigations | mesuré |
+| Tas JS utilisé | 0,72 à 1,19 Mo | mesuré |
+| Éléments dans le document | 385 (accueil, avec la frise de 37 œuvres et l'atelier) | mesuré |
+| Nœuds DOM vivants (Performance.getMetrics) | 760, constant | mesuré |
+| Écouteurs JS | 7, constant | mesuré |
 | RSS du serveur, Node 26 `--lite-mode`, macOS, sans Docker | 54 Mo pendant les parcours ; 57 à 62 Mo après 9000 requêtes | mesuré |
 | Mémoire du conteneur (`docker stats`) | à mesurer | **non mesuré** (Docker n'était pas lancé sur la machine de développement) |
-| Total onglet (headless) + serveur | 100 à 101 Mo pendant les parcours | mesuré, hors Docker |
+| Total onglet (headless) + serveur | 100 à 102 Mo pendant les parcours | mesuré, hors Docker |
 | Comparaison avec la limite de 300 Mo | environ un tiers de la limite | mesuré, Chrome headless |
 
 Remarques :
@@ -265,13 +265,24 @@ Sujet : « le musée des réussites de l'Humanité » de 2006 à 2046 (`docs/def
 
 | Mesure | Refonte, avant le musée (5 routes) | Musée complet (11 routes) |
 |---|---|---|
-| Onglet après le premier tour de toutes les pages | 35,6 à 35,9 Mo | 45,1 à 45,3 Mo |
-| Onglet après N navigations | 40,78 Mo (1500) ; 42,74 Mo (5000) | 47,25 Mo (110) ; 46,36 Mo (1100) |
-| Nœuds DOM vivants | 454, constants | 657, constants |
-| Écouteurs JS | 4, constants | 5, constants |
-| Croissance du tas JS | +149 Ko (1500 navigations) | +178 Ko (110) ; +243 Ko (1100) |
+| Onglet après le premier tour de toutes les pages | 35,6 à 35,9 Mo | 45,5 à 45,6 Mo |
+| Onglet après N navigations | 40,78 Mo (1500) ; 42,74 Mo (5000) | 47,81 Mo (110) ; 46,78 Mo (1100) |
+| Nœuds DOM vivants | 454, constants | 760, constants |
+| Écouteurs JS | 4, constants | 7, constants |
+| Croissance du tas JS | +149 Ko (1500 navigations) | +184 Ko (110) ; +250 Ko (1100) |
 
-Lecture honnête : le musée ajoute environ 5 Mo à l'onglet. Il reste sous l'objectif de 50 Mo, mais avec moins de marge (pire valeur mesurée : 47,25 Mo, Chrome headless). La croissance du tas ralentit (+65 Ko sur les 990 dernières navigations) ; elle comprend le cache borné des données (index + 6 salles analysés). Le chiffre officiel d'un Chrome fenêtré reste à relever.
+### Corrections après la vérification du sujet (agent rubric-checker)
+
+| Point du sujet | Avant | Corrigé par |
+|---|---|---|
+| « Donner envie de construire l'avenir » | Aucun appel à agir | « L'atelier du futur » (accueil, `src/js/lib/atelier.js`) : le visiteur imagine sa réussite de 2046 et la voit exposée comme un cartel, avec audioguide. Validation accessible (erreurs liées aux champs, focus sur la première erreur). Rien n'est envoyé ni enregistré ; le texte est affiché par `textContent` (vérifié avec du HTML injecté). Appel à l'atelier en fin de chaque visite. |
+| Souvenirs qui s'effacent | Surtout dans le texte | Les œuvres imaginées « ressurgissent » (flou → net, une seule fois, coupé en mouvement réduit) ; la grande année d'un cartel imaginé s'efface (décor seulement : l'année reste lisible en contraste AA dans le cartel). |
+| Exposition éphémère | Une simple étiquette | Bandeau « ouverte jusqu'au lever du soleil » : la durée de la nuit, sans date inventée. |
+| Collection insolite | Une salle comme les autres | Carte distincte sur le plan et « collection insolite » dans la salle. |
+
+Coût mesuré de ces corrections : pire valeur de l'onglet 47,25 → 47,81 Mo (+0,56 Mo), DOM 657 → 760 nœuds, toujours constants.
+
+Lecture honnête : le musée ajoute environ 5 Mo à l'onglet. Il reste sous l'objectif de 50 Mo, mais avec moins de marge (pire valeur mesurée : 47,81 Mo, Chrome headless). La croissance du tas ralentit (+66 Ko sur les 990 dernières navigations) ; elle comprend le cache borné des données (index + 6 salles analysés). Le chiffre officiel d'un Chrome fenêtré reste à relever.
 
 ---
 

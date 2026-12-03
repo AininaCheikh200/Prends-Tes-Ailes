@@ -125,7 +125,7 @@ docker compose down
 node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 ```
 
-70 vérifications dans un vrai Chrome headless : chaque page à 375, 768, 1280 et 1920 px (titre affiché, aucun débordement horizontal, aucun texte de moins de 12 px), 40 rafales de clics rapides, état du menu et du focus, journal des navigations, bouton Mesurer, sommaire mobile, lien d'évitement au clavier, HTML injecté dans l'adresse, mouvement réduit, et aucune erreur console ni violation CSP. Code de sortie 1 si une vérification échoue.
+75 vérifications dans un vrai Chrome headless : chaque page à 375, 768, 1280 et 1920 px (titre affiché, aucun débordement horizontal, aucun texte de moins de 12 px), 40 rafales de clics rapides, état du menu et du focus, journal des navigations, bouton Mesurer, sommaire mobile, lien d'évitement au clavier, HTML injecté dans l'adresse, mouvement réduit, et aucune erreur console ni violation CSP. Code de sortie 1 si une vérification échoue.
 
 ## 9. Taille des fichiers envoyés
 

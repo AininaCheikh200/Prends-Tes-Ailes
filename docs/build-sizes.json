@@ -1,16 +1,16 @@
 {
   "files": [
     {
-      "file": "css/main-DJ3QZYJ4.css",
-      "raw": 39022,
-      "gz": 8168,
-      "br": 7279
+      "file": "css/main-2NAVAY34.css",
+      "raw": 41302,
+      "gz": 8572,
+      "br": 7641
     },
     {
       "file": "data/musee/index.json",
-      "raw": 9536,
-      "gz": 3211,
-      "br": 2900
+      "raw": 9587,
+      "gz": 3230,
+      "br": 2918
     },
     {
       "file": "data/musee/salles/climat.json",
@@ -63,14 +63,14 @@
     {
       "file": "index.html",
       "raw": 4060,
-      "gz": 1357,
-      "br": 1109
+      "gz": 1354,
+      "br": 1110
     },
     {
-      "file": "js/app-XB3Q55RE.js",
+      "file": "js/app-6MA34ZR4.js",
       "raw": 5128,
-      "gz": 2302,
-      "br": 2008
+      "gz": 2303,
+      "br": 2007
     },
     {
       "file": "js/chunks/chunk-4BAQBXKT.js",
@@ -97,16 +97,16 @@
       "br": 1224
     },
     {
+      "file": "js/chunks/chunk-JRLTPWKY.js",
+      "raw": 2283,
+      "gz": 1079,
+      "br": 931
+    },
+    {
       "file": "js/chunks/chunk-NO5DR6NW.js",
       "raw": 782,
       "gz": 476,
       "br": 388
-    },
-    {
-      "file": "js/chunks/chunk-WCSMR4XL.js",
-      "raw": 2283,
-      "gz": 1078,
-      "br": 931
     },
     {
       "file": "js/chunks/chunk-YQB4Q3LE.js",
@@ -121,22 +121,22 @@
       "br": 1918
     },
     {
-      "file": "js/chunks/confidentialite-JRBVU6GD.js",
-      "raw": 2453,
-      "gz": 1079,
-      "br": 956
+      "file": "js/chunks/confidentialite-5VLLORTZ.js",
+      "raw": 2695,
+      "gz": 1189,
+      "br": 1061
     },
     {
-      "file": "js/chunks/coulisses-KYEOYANK.js",
+      "file": "js/chunks/coulisses-ABEKKS26.js",
       "raw": 4906,
-      "gz": 1809,
-      "br": 1604
+      "gz": 1811,
+      "br": 1605
     },
     {
-      "file": "js/chunks/memoire-F4HFXG4P.js",
+      "file": "js/chunks/memoire-GZUGRRIB.js",
       "raw": 10444,
       "gz": 3811,
-      "br": 3396
+      "br": 3403
     },
     {
       "file": "js/chunks/mentions-legales-NRY522PX.js",
@@ -145,10 +145,10 @@
       "br": 663
     },
     {
-      "file": "js/chunks/musee-3FXZ3RCQ.js",
-      "raw": 6436,
-      "gz": 2562,
-      "br": 2329
+      "file": "js/chunks/musee-HA7BTBGM.js",
+      "raw": 11153,
+      "gz": 4064,
+      "br": 3667
     },
     {
       "file": "js/chunks/not-found-ZCIVC75C.js",
@@ -157,22 +157,22 @@
       "br": 624
     },
     {
-      "file": "js/chunks/oeuvre-MHUGODPE.js",
-      "raw": 2922,
-      "gz": 1447,
-      "br": 1330
+      "file": "js/chunks/oeuvre-TLOOPABM.js",
+      "raw": 2957,
+      "gz": 1467,
+      "br": 1336
     },
     {
-      "file": "js/chunks/salle-HCCZHVB5.js",
-      "raw": 2394,
-      "gz": 1198,
-      "br": 1089
+      "file": "js/chunks/salle-RMSGK33K.js",
+      "raw": 2432,
+      "gz": 1215,
+      "br": 1101
     },
     {
-      "file": "js/chunks/visite-AFOYAGHS.js",
-      "raw": 5205,
-      "gz": 2434,
-      "br": 2176
+      "file": "js/chunks/visite-VIKQSVUM.js",
+      "raw": 5806,
+      "gz": 2676,
+      "br": 2406
     },
     {
       "file": "js/chunks/visites-FOPQNDNY.js",

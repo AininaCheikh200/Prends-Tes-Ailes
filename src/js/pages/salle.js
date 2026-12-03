@@ -39,7 +39,13 @@ export default async function mount(root, { signal, params }) {
 
   const head = el('header', 'wrap page-head room-head');
   head.append(picto(salle.picto, 'room-picto room-picto--lg'));
-  head.append(el('p', 'eyebrow', `Salle ${String(i + 1).padStart(2, '0')} · exposition permanente`));
+  head.append(
+    el(
+      'p',
+      'eyebrow',
+      `Salle ${String(i + 1).padStart(2, '0')} · ${salle.insolite ? 'collection insolite' : 'exposition permanente'}`,
+    ),
+  );
   const h1 = el('h1', '', salle.nom);
   h1.tabIndex = -1;
   head.append(h1, el('p', 'lead', salle.intro));

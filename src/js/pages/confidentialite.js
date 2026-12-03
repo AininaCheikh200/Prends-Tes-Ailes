@@ -22,7 +22,8 @@ export default function mount(root, { signal }) {
       <section>
         <h2 id="donnees">Données collectées</h2>
         <ul>
-          <li>Aucun compte, aucun formulaire et aucune mesure d'audience.</li>
+          <li>Aucun compte et aucune mesure d'audience.</li>
+          <li>Ce que vous écrivez dans « l'atelier du futur » (page d'accueil) et dans la recherche de la collection reste dans votre navigateur : rien n'est envoyé au serveur ni enregistré, et tout disparaît quand vous quittez la page.</li>
           <li>Aucun script, aucune police et aucune image provenant d'un autre site&nbsp;: la politique de sécurité du contenu (CSP) envoyée par notre serveur bloque ces requêtes.</li>
           <li>Pour limiter les abus, notre serveur garde votre adresse IP en mémoire vive pendant au plus une minute. Elle n'est ni écrite sur disque ni transmise à qui que ce soit.</li>
           <li>Les mesures de la page Mémoire sont calculées dans votre navigateur et ne sont envoyées nulle part.</li>

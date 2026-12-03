@@ -183,6 +183,68 @@ check(
   JSON.stringify(home),
 );
 
+const plan = await evaluate(
+  "({ insolite: document.querySelector('.room-card--insolite .room-num')?.textContent, eph: document.querySelector('.room-card--ephemere .room-count')?.textContent })",
+);
+check(
+  'plan : collection insolite distincte, exposition éphémère « jusqu’au lever du soleil »',
+  /collection insolite/.test(plan.insolite ?? '') && /lever du soleil/.test(plan.eph ?? ''),
+  JSON.stringify(plan),
+);
+
+// Atelier du futur: validation, focus on the first error, then the visitor's text shown as text.
+await evaluate("document.querySelector('.atelier-form button[type=submit]').click()");
+await sleep(150);
+const a0 = await evaluate(
+  "({ errors: [...document.querySelectorAll('.atelier-form .field-error')].filter(e => !e.hidden).length, invalid: document.querySelectorAll('.atelier-form [aria-invalid=true]').length, focus: document.activeElement.name })",
+);
+await evaluate(
+  `(() => { const f = document.querySelector('.atelier-form');
+    f.titre.value = '<img src=x onerror=alert(1)> Le vélo solaire';
+    f.annee.value = '2041';
+    f.texte.value = 'Un vélo qui recharge la ville en roulant, conçu dans un atelier de quartier.';
+    f.texte.dispatchEvent(new Event('input', { bubbles: true }));
+    f.querySelector('button[type=submit]').click(); })()`,
+);
+await sleep(300);
+const a1 = await evaluate(
+  "({ title: document.querySelector('.atelier-card-title')?.textContent, imgs: document.querySelectorAll('main img').length, year: document.querySelector('.atelier-card .cartel-year')?.textContent, errors: [...document.querySelectorAll('.atelier-form .field-error')].filter(e => !e.hidden).length, count: document.getElementById('atelier-texte-count').textContent })",
+);
+check(
+  'atelier du futur : 2 erreurs (année valide par défaut) et focus sur le premier champ',
+  a0.errors === 2 && a0.invalid === 2 && a0.focus === 'titre',
+  JSON.stringify(a0),
+);
+check(
+  'atelier du futur : cartel exposé, HTML saisi affiché comme du texte',
+  a1.title?.startsWith('<img') &&
+    a1.imgs === 0 &&
+    a1.year === '2041' &&
+    a1.errors === 0 &&
+    a1.count === '76 / 280 caractères',
+  JSON.stringify(a1),
+);
+
+await page.navigate(BASE + '/visite/souvenirs-du-futur');
+await waitH1('Souvenirs du futur');
+await sleep(300);
+const ephem = await evaluate(
+  "({ banner: document.querySelector('.ephemere-banner')?.textContent ?? '', resurface: !!document.querySelector('.tour-card-step.is-futur.resurface') })",
+);
+check(
+  'exposition éphémère : bandeau « lever du soleil », souvenirs qui ressurgissent',
+  /lever du soleil/.test(ephem.banner) && ephem.resurface,
+  JSON.stringify(ephem),
+);
+await page.navigate(BASE + '/oeuvre/premier-pas-mars');
+await waitH1('Les premiers pas sur Mars');
+check(
+  'cartel imaginé : marqué « is-futur », badge imaginé',
+  await evaluate(
+    "!!document.querySelector('.cartel.is-futur') && /imaginé/.test(document.querySelector('.cartel .badge')?.textContent ?? '')",
+  ),
+);
+
 await page.navigate(BASE + '/collection');
 await waitH1('Collection');
 await sleep(300);
@@ -240,9 +302,10 @@ await key('ArrowRight');
 const t2 = await key('ArrowRight');
 for (let i = 0; i < 4; i++) await key('ArrowRight');
 const tEnd = await key('ArrowRight');
+const cta = await evaluate('!!document.querySelector(\'.tour-build a[href="/#atelier"]\')');
 check(
   'visite : flèches du clavier, étape dans l’URL, état « visite terminée »',
-  t2.count === 'Étape 3 sur 6' && t2.url === '?etape=3' && tEnd.h2 === 'Visite terminée',
+  t2.count === 'Étape 3 sur 6' && t2.url === '?etape=3' && tEnd.h2 === 'Visite terminée' && cta,
   `${t2.count} ${t2.url} / ${tEnd.h2}`,
 );
 

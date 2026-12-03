@@ -4,10 +4,10 @@ services:
     build: .
     image: nightshift-ndi-2026
     ports:
-      - "8080:8080"
+      - '8080:8080'
     environment:
       NODE_ENV: production
-      RATE_LIMIT: "600"
+      RATE_LIMIT: '600'
       # TRUST_PROXY: "1"   # only behind a reverse proxy that sets X-Forwarded-For
       # HSTS: "1"          # only when the site is served over HTTPS
     mem_limit: 300m

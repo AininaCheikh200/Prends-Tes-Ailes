@@ -36,9 +36,17 @@ const COMPRESSIBLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '
 
 export const SECURITY_HEADERS = {
   'Content-Security-Policy': [
-    "default-src 'self'", "script-src 'self'", "style-src 'self'", "img-src 'self' data:",
-    "font-src 'self'", "connect-src 'self'", "media-src 'self'", "object-src 'none'",
-    "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'",
+    "default-src 'self'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "media-src 'self'",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
   ].join('; '),
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -59,7 +67,12 @@ export function createServer({ root, production = false, rateLimit = 600, trustP
   if (hsts) headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
 
   async function statFile(p) {
-    try { const s = await stat(p); return s.isFile() ? s : null; } catch { return null; }
+    try {
+      const s = await stat(p);
+      return s.isFile() ? s : null;
+    } catch {
+      return null;
+    }
   }
 
   function plain(res, code, body = '') {
@@ -70,24 +83,38 @@ export function createServer({ root, production = false, rateLimit = 600, trustP
   async function sendFile(req, res, filePath, s) {
     const ext = path.extname(filePath).toLowerCase();
     const h = { 'Content-Type': TYPES[ext] ?? 'application/octet-stream' };
-    h['Cache-Control'] = !production || ext === '.html' ? 'no-cache'
-      : HASHED.test(filePath) ? 'public, max-age=31536000, immutable'
-      : 'public, max-age=3600';
+    h['Cache-Control'] =
+      !production || ext === '.html'
+        ? 'no-cache'
+        : HASHED.test(filePath)
+          ? 'public, max-age=31536000, immutable'
+          : 'public, max-age=3600';
 
     let source = filePath;
     let size = s.size;
     if (COMPRESSIBLE.has(ext)) {
       h.Vary = 'Accept-Encoding';
       const accept = String(req.headers['accept-encoding'] ?? '');
-      for (const [enc, suffix] of [['br', '.br'], ['gzip', '.gz']]) {
+      for (const [enc, suffix] of [
+        ['br', '.br'],
+        ['gzip', '.gz'],
+      ]) {
         if (!accept.includes(enc)) continue;
         const cs = await statFile(filePath + suffix);
-        if (cs) { source = filePath + suffix; size = cs.size; h['Content-Encoding'] = enc; break; }
+        if (cs) {
+          source = filePath + suffix;
+          size = cs.size;
+          h['Content-Encoding'] = enc;
+          break;
+        }
       }
     }
     const etag = `W/"${size.toString(36)}-${Math.trunc(s.mtimeMs).toString(36)}${h['Content-Encoding'] ? '-' + h['Content-Encoding'] : ''}"`;
     h.ETag = etag;
-    if (req.headers['if-none-match'] === etag) { res.writeHead(304, h); return res.end(); }
+    if (req.headers['if-none-match'] === etag) {
+      res.writeHead(304, h);
+      return res.end();
+    }
     h['Content-Length'] = size;
     res.writeHead(200, h);
     if (req.method === 'HEAD') return res.end();
@@ -97,14 +124,29 @@ export function createServer({ root, production = false, rateLimit = 600, trustP
   async function handle(req, res) {
     for (const k in headers) res.setHeader(k, headers[k]);
 
-    const ip = (trustProxy && String(req.headers['x-forwarded-for'] ?? '').split(',')[0].trim()) || req.socket.remoteAddress || '?';
-    if (!limiter.hit(ip)) { res.setHeader('Retry-After', '60'); return plain(res, 429, 'Trop de requêtes. Réessayez dans une minute.'); }
+    const ip =
+      (trustProxy &&
+        String(req.headers['x-forwarded-for'] ?? '')
+          .split(',')[0]
+          .trim()) ||
+      req.socket.remoteAddress ||
+      '?';
+    if (!limiter.hit(ip)) {
+      res.setHeader('Retry-After', '60');
+      return plain(res, 429, 'Trop de requêtes. Réessayez dans une minute.');
+    }
 
-    if (req.method !== 'GET' && req.method !== 'HEAD') { res.setHeader('Allow', 'GET, HEAD'); return plain(res, 405); }
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.setHeader('Allow', 'GET, HEAD');
+      return plain(res, 405);
+    }
 
     let pathname;
-    try { pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname); }
-    catch { return plain(res, 400, 'Requête invalide'); }
+    try {
+      pathname = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    } catch {
+      return plain(res, 400, 'Requête invalide');
+    }
     if (pathname.includes('\0') || pathname.includes('\\')) return plain(res, 400, 'Requête invalide');
 
     if (pathname === '/healthz') return plain(res, 200, 'ok');
@@ -157,12 +199,18 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     trustProxy: process.env.TRUST_PROXY === '1',
     hsts: process.env.HSTS === '1',
   });
-  server.listen(port, host, () => console.log(`NightShift: http://${host}:${port} (${production ? 'production' : 'développement'}, racine ${path.relative(process.cwd(), root) || '.'})`));
+  server.listen(port, host, () =>
+    console.log(
+      `NightShift: http://${host}:${port} (${production ? 'production' : 'développement'}, racine ${path.relative(process.cwd(), root) || '.'})`,
+    ),
+  );
 
   if (process.env.MEM_LOG === '1') {
     setInterval(() => {
       const m = process.memoryUsage();
-      console.log(`[mem] rss=${(m.rss / 1048576).toFixed(1)}MB heapUsed=${(m.heapUsed / 1048576).toFixed(1)}MB external=${(m.external / 1048576).toFixed(1)}MB`);
+      console.log(
+        `[mem] rss=${(m.rss / 1048576).toFixed(1)}MB heapUsed=${(m.heapUsed / 1048576).toFixed(1)}MB external=${(m.external / 1048576).toFixed(1)}MB`,
+      );
     }, 30_000).unref();
   }
   const stop = () => server.close(() => process.exit(0));

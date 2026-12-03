@@ -51,20 +51,36 @@ export function mountDoc(root, { signal, eyebrow, title, lead, updated, summary 
 
   // Open on desktop (sidebar), collapsed on small screens; follows viewport changes.
   toc.open = wide.matches;
-  wide.addEventListener('change', () => { toc.open = wide.matches; }, { signal });
-  list.addEventListener('click', (e) => { if (e.target.closest('a') && !wide.matches) toc.open = false; }, { signal });
+  wide.addEventListener(
+    'change',
+    () => {
+      toc.open = wide.matches;
+    },
+    { signal },
+  );
+  list.addEventListener(
+    'click',
+    (e) => {
+      if (e.target.closest('a') && !wide.matches) toc.open = false;
+    },
+    { signal },
+  );
 
   // Active-section indicator.
   const setActive = (h) => {
     for (const [heading, a] of links) {
-      if (heading === h) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+      if (heading === h) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
     }
   };
   if (headings.length) setActive(headings[0]);
   if (headings.length > 1 && typeof IntersectionObserver !== 'undefined') {
-    const io = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) setActive(e.target);
-    }, { rootMargin: '-15% 0px -70% 0px' });
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) if (e.isIntersecting) setActive(e.target);
+      },
+      { rootMargin: '-15% 0px -70% 0px' },
+    );
     headings.forEach((h) => io.observe(h));
     signal.addEventListener('abort', () => io.disconnect(), { once: true });
   }

@@ -12,7 +12,12 @@ export const title = 'Mémoire';
 const nf1 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const nf2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const nf0 = new Intl.NumberFormat('fr-FR');
-const size = (bytes) => bytes == null ? ['n/d', ''] : bytes < 1048576 ? [nf1.format(bytes / 1024), 'Ko'] : [nf2.format(bytes / 1048576), 'Mo'];
+const size = (bytes) =>
+  bytes == null
+    ? ['n/d', '']
+    : bytes < 1048576
+      ? [nf1.format(bytes / 1024), 'Ko']
+      : [nf2.format(bytes / 1048576), 'Mo'];
 const sizeText = (b) => size(b).join(' ');
 const ms = (v) => `${nf0.format(Math.round(v))} ms`;
 
@@ -110,18 +115,21 @@ export default function mount(root, { signal }) {
   // --- Reference: budget gauge + endurance bars (animate once when visible) ---
   mountBudget(el.budget, { signal, headingLevel: 'h3', detailsLink: false });
   const SCALE = 60; // MB shown by the endurance bars
-  el.runs.replaceChildren(...reference.endurance.map((r) => {
-    const row = document.createElement('div');
-    row.className = 'endurance-row';
-    row.innerHTML = `<p class="endurance-label"><span></span><b></b></p>
+  el.runs.replaceChildren(
+    ...reference.endurance.map((r) => {
+      const row = document.createElement('div');
+      row.className = 'endurance-row';
+      row.innerHTML = `<p class="endurance-label"><span></span><b></b></p>
       <div class="meter"><span class="meter-fill"></span><span class="meter-start"></span><span class="meter-target"></span></div>`;
-    row.querySelector('span').textContent = `${nf0.format(r.navigations)} navigations · ${r.nodes[0]} → ${r.nodes[1]} nœuds`;
-    row.querySelector('b').textContent = `${nf1.format(r.before)} → ${nf1.format(r.after)} Mo`;
-    row.querySelector('.meter-fill').style.width = `${(r.after / SCALE) * 100}%`;
-    row.querySelector('.meter-start').style.left = `${(r.before / SCALE) * 100}%`;
-    row.querySelector('.meter-target').style.left = `${(reference.tab.target / SCALE) * 100}%`;
-    return row;
-  }));
+      row.querySelector('span').textContent =
+        `${nf0.format(r.navigations)} navigations · ${r.nodes[0]} → ${r.nodes[1]} nœuds`;
+      row.querySelector('b').textContent = `${nf1.format(r.before)} → ${nf1.format(r.after)} Mo`;
+      row.querySelector('.meter-fill').style.width = `${(r.after / SCALE) * 100}%`;
+      row.querySelector('.meter-start').style.left = `${(r.before / SCALE) * 100}%`;
+      row.querySelector('.meter-target').style.left = `${(reference.tab.target / SCALE) * 100}%`;
+      return row;
+    }),
+  );
   revealOnce([el.endurance], signal);
 
   // --- Live metrics ---
@@ -130,20 +138,23 @@ export default function mount(root, { signal }) {
     const count = navigationCount();
     if (count === seenNav) return;
     const firstRender = seenNav === 0;
-    el.journal.replaceChildren(...getNavigations().map((n) => {
-      const tr = document.createElement('tr');
-      if (!firstRender && n.n > seenNav) tr.className = 'row-new';
-      tr.innerHTML = '<td class="num"></td><td></td><td><span class="tag"></span></td><td class="num"></td><td class="num"></td><td class="num"></td>';
-      const c = tr.cells;
-      c[0].textContent = n.n;
-      c[1].textContent = n.title;
-      c[2].firstChild.textContent = n.firstLoad ? 'Téléchargé' : 'Déjà en mémoire';
-      if (n.firstLoad) c[2].firstChild.classList.add('tag-new');
-      c[3].textContent = n.firstLoad ? ms(n.loadMs) : '0 ms';
-      c[4].textContent = ms(n.totalMs);
-      c[5].textContent = nf0.format(n.elements);
-      return tr;
-    }));
+    el.journal.replaceChildren(
+      ...getNavigations().map((n) => {
+        const tr = document.createElement('tr');
+        if (!firstRender && n.n > seenNav) tr.className = 'row-new';
+        tr.innerHTML =
+          '<td class="num"></td><td></td><td><span class="tag"></span></td><td class="num"></td><td class="num"></td><td class="num"></td>';
+        const c = tr.cells;
+        c[0].textContent = n.n;
+        c[1].textContent = n.title;
+        c[2].firstChild.textContent = n.firstLoad ? 'Téléchargé' : 'Déjà en mémoire';
+        if (n.firstLoad) c[2].firstChild.classList.add('tag-new');
+        c[3].textContent = n.firstLoad ? ms(n.loadMs) : '0 ms';
+        c[4].textContent = ms(n.totalMs);
+        c[5].textContent = nf0.format(n.elements);
+        return tr;
+      }),
+    );
     seenNav = count;
   };
 
@@ -153,7 +164,10 @@ export default function mount(root, { signal }) {
     fileCount = res.length;
     const boot = nav?.loadEventEnd || Infinity;
     const rows = [];
-    const groups = [['Chargement initial', []], ['Pages ouvertes ensuite', []]];
+    const groups = [
+      ['Chargement initial', []],
+      ['Pages ouvertes ensuite', []],
+    ];
     if (nav) groups[0][1].push(['/ (document HTML)', nav.transferSize, nav.decodedBodySize]);
     let tx = nav?.transferSize ?? 0;
     let dec = nav?.decodedBodySize ?? 0;
@@ -186,8 +200,14 @@ export default function mount(root, { signal }) {
   const update = () => {
     el.dom.textContent = nf0.format(document.getElementsByTagName('*').length);
     const pm = performance.memory;
-    if (pm) { const [v, u] = size(pm.usedJSHeapSize); el.heap.textContent = v; el.heapUnit.textContent = u; }
-    else { el.heap.textContent = 'n/d'; el.heapNote.textContent = 'Non disponible dans ce navigateur (Chromium uniquement).'; }
+    if (pm) {
+      const [v, u] = size(pm.usedJSHeapSize);
+      el.heap.textContent = v;
+      el.heapUnit.textContent = u;
+    } else {
+      el.heap.textContent = 'n/d';
+      el.heapNote.textContent = 'Non disponible dans ce navigateur (Chromium uniquement).';
+    }
 
     const nav = performance.getEntriesByType('navigation')[0];
     const res = performance.getEntriesByType('resource');
@@ -200,22 +220,47 @@ export default function mount(root, { signal }) {
 
     renderFiles(nav, res);
     renderJournal();
-    if (motion) el.dot.animate([{ transform: 'scale(2)', opacity: 0.35 }, { transform: 'scale(1)', opacity: 1 }], { duration: 600, easing: 'ease-out' });
+    if (motion)
+      el.dot.animate(
+        [
+          { transform: 'scale(2)', opacity: 0.35 },
+          { transform: 'scale(1)', opacity: 1 },
+        ],
+        { duration: 600, easing: 'ease-out' },
+      );
   };
 
   // Refresh every 2 s while visible; pause when the tab is hidden (no work in background).
   let timer = 0;
-  const start = () => { clearInterval(timer); update(); timer = setInterval(update, 2000); };
-  const stop = () => { clearInterval(timer); timer = 0; };
+  const start = () => {
+    clearInterval(timer);
+    update();
+    timer = setInterval(update, 2000);
+  };
+  const stop = () => {
+    clearInterval(timer);
+    timer = 0;
+  };
   const first = setTimeout(renderJournal, 400); // picks up this very navigation once the router logs it
   start();
-  document.addEventListener('visibilitychange', () => {
-    const hidden = document.hidden;
-    el.live.classList.toggle('is-paused', hidden);
-    el.liveText.textContent = hidden ? 'En pause, onglet masqué' : 'Actualisé toutes les 2 secondes';
-    hidden ? stop() : start();
-  }, { signal });
-  signal.addEventListener('abort', () => { stop(); clearTimeout(first); }, { once: true });
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      const hidden = document.hidden;
+      el.live.classList.toggle('is-paused', hidden);
+      el.liveText.textContent = hidden ? 'En pause, onglet masqué' : 'Actualisé toutes les 2 secondes';
+      hidden ? stop() : start();
+    },
+    { signal },
+  );
+  signal.addEventListener(
+    'abort',
+    () => {
+      stop();
+      clearTimeout(first);
+    },
+    { once: true },
+  );
 
   // --- Precise measurement: needs cross-origin isolation (COOP + COEP sent by our server) ---
   const setNote = (text, state, icon) => {
@@ -225,32 +270,38 @@ export default function mount(root, { signal }) {
   };
   if (!crossOriginIsolated || !performance.measureUserAgentSpecificMemory) {
     el.measure.disabled = true;
-    setNote(crossOriginIsolated
-      ? 'Indisponible dans ce navigateur. Utilisez Chrome ou Edge de bureau.'
-      : 'Indisponible : la page doit être servie avec les en-têtes COOP et COEP (server/server.mjs).');
+    setNote(
+      crossOriginIsolated
+        ? 'Indisponible dans ce navigateur. Utilisez Chrome ou Edge de bureau.'
+        : 'Indisponible : la page doit être servie avec les en-têtes COOP et COEP (server/server.mjs).',
+    );
   } else {
-    el.measure.addEventListener('click', async () => {
-      el.measure.disabled = true;
-      el.measure.innerHTML = '<span class="spinner" aria-hidden="true"></span> Mesure en cours…';
-      el.uasm.textContent = '…';
-      el.uasmUnit.textContent = '';
-      setNote('Le navigateur attend le prochain passage du ramasse-miettes (jusqu\'à 20 s).');
-      try {
-        const m = await performance.measureUserAgentSpecificMemory();
-        if (signal.aborted) return;
-        const [v, u] = size(m.bytes);
-        el.uasm.textContent = v;
-        el.uasmUnit.textContent = u;
-        setNote(`Mesuré à ${new Date().toLocaleTimeString('fr-FR')}`, 'ok', check);
-        el.measure.textContent = 'Mesurer à nouveau';
-      } catch (err) {
-        if (signal.aborted) return;
-        el.uasm.textContent = 'échec';
-        setNote(`${err.name} : ce navigateur refuse la mesure. Essayez Chrome ou Edge de bureau.`, 'error', alert);
-        el.measure.textContent = 'Réessayer';
-      } finally {
-        if (!signal.aborted) el.measure.disabled = false;
-      }
-    }, { signal });
+    el.measure.addEventListener(
+      'click',
+      async () => {
+        el.measure.disabled = true;
+        el.measure.innerHTML = '<span class="spinner" aria-hidden="true"></span> Mesure en cours…';
+        el.uasm.textContent = '…';
+        el.uasmUnit.textContent = '';
+        setNote("Le navigateur attend le prochain passage du ramasse-miettes (jusqu'à 20 s).");
+        try {
+          const m = await performance.measureUserAgentSpecificMemory();
+          if (signal.aborted) return;
+          const [v, u] = size(m.bytes);
+          el.uasm.textContent = v;
+          el.uasmUnit.textContent = u;
+          setNote(`Mesuré à ${new Date().toLocaleTimeString('fr-FR')}`, 'ok', check);
+          el.measure.textContent = 'Mesurer à nouveau';
+        } catch (err) {
+          if (signal.aborted) return;
+          el.uasm.textContent = 'échec';
+          setNote(`${err.name} : ce navigateur refuse la mesure. Essayez Chrome ou Edge de bureau.`, 'error', alert);
+          el.measure.textContent = 'Réessayer';
+        } finally {
+          if (!signal.aborted) el.measure.disabled = false;
+        }
+      },
+      { signal },
+    );
   }
 }

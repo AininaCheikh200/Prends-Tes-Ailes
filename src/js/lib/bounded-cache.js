@@ -11,12 +11,17 @@ export class BoundedCache {
     this.#ttl = ttlMs;
   }
 
-  get size() { return this.#map.size; }
+  get size() {
+    return this.#map.size;
+  }
 
   get(key, now = Date.now()) {
     const hit = this.#map.get(key);
     if (!hit) return undefined;
-    if (hit.expires <= now) { this.#map.delete(key); return undefined; }
+    if (hit.expires <= now) {
+      this.#map.delete(key);
+      return undefined;
+    }
     this.#map.delete(key); // move to most-recent position
     this.#map.set(key, hit);
     return hit.value;
@@ -29,6 +34,10 @@ export class BoundedCache {
     return this;
   }
 
-  delete(key) { return this.#map.delete(key); }
-  clear() { this.#map.clear(); }
+  delete(key) {
+    return this.#map.delete(key);
+  }
+  clear() {
+    this.#map.clear();
+  }
 }

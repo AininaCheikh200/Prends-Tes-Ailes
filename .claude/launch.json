@@ -1,7 +1,19 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "prod", "runtimeExecutable": "node", "runtimeArgs": ["--max-old-space-size=48", "--lite-mode", "server/server.mjs", "--root=dist"], "env": { "NODE_ENV": "production", "PORT": "8080", "MEM_LOG": "1" }, "port": 8080 },
-    { "name": "dev", "runtimeExecutable": "node", "runtimeArgs": ["server/server.mjs", "--root=src"], "env": { "PORT": "5173" }, "port": 5173 }
+    {
+      "name": "prod",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["--max-old-space-size=48", "--lite-mode", "server/server.mjs", "--root=dist"],
+      "env": { "NODE_ENV": "production", "PORT": "8080", "MEM_LOG": "1" },
+      "port": 8080
+    },
+    {
+      "name": "dev",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server/server.mjs", "--root=src"],
+      "env": { "PORT": "5173" },
+      "port": 5173
+    }
   ]
 }

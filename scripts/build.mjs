@@ -21,7 +21,14 @@ const TEXT = new Set(['.html', '.js', '.css', '.svg', '.json', '.txt', '.webmani
 await rm(DIST, { recursive: true, force: true });
 await mkdir(DIST, { recursive: true });
 
-const common = { bundle: true, minify: true, metafile: true, legalComments: 'none', logLevel: 'warning', entryNames: '[name]-[hash]' };
+const common = {
+  bundle: true,
+  minify: true,
+  metafile: true,
+  legalComments: 'none',
+  logLevel: 'warning',
+  entryNames: '[name]-[hash]',
+};
 
 const js = await esbuild.build({
   ...common,
@@ -40,7 +47,8 @@ const css = await esbuild.build({
 });
 
 const outputFor = (meta, entry) => {
-  const [file] = Object.entries(meta.outputs).find(([, o]) => o.entryPoint && path.resolve(ROOT, o.entryPoint) === entry) ?? [];
+  const [file] =
+    Object.entries(meta.outputs).find(([, o]) => o.entryPoint && path.resolve(ROOT, o.entryPoint) === entry) ?? [];
   if (!file) throw new Error(`no output for ${entry}`);
   return '/' + path.relative(DIST, path.resolve(ROOT, file)).split(path.sep).join('/');
 };
@@ -48,7 +56,8 @@ const appJs = outputFor(js.metafile, path.join(SRC, 'js/app.js'));
 const mainCss = outputFor(css.metafile, path.join(SRC, 'css/main.css'));
 
 let html = await readFile(path.join(SRC, 'index.html'), 'utf8');
-if (!html.includes('"/js/app.js"') || !html.includes('"/css/main.css"')) throw new Error('index.html references changed');
+if (!html.includes('"/js/app.js"') || !html.includes('"/css/main.css"'))
+  throw new Error('index.html references changed');
 html = html.replace('"/js/app.js"', `"${appJs}"`).replace('"/css/main.css"', `"${mainCss}"`);
 await writeFile(path.join(DIST, 'index.html'), html);
 
@@ -59,7 +68,8 @@ for (const f of ['favicon.svg', 'robots.txt', 'img']) {
 async function* walk(dir) {
   for (const d of await readdir(dir, { withFileTypes: true })) {
     const p = path.join(dir, d.name);
-    if (d.isDirectory()) yield* walk(p); else yield p;
+    if (d.isDirectory()) yield* walk(p);
+    else yield p;
   }
 }
 
@@ -67,13 +77,22 @@ const rows = [];
 for await (const file of walk(DIST)) {
   const ext = path.extname(file);
   const raw = (await stat(file)).size;
-  let br = null; let gz = null;
+  let br = null;
+  let gz = null;
   if (TEXT.has(ext)) {
     const buf = await readFile(file);
-    const b = await brotli(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } });
+    const b = await brotli(buf, {
+      params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length },
+    });
     const g = await gzip(buf, { level: 9 });
-    if (b.length < raw) { await writeFile(file + '.br', b); br = b.length; }
-    if (g.length < raw) { await writeFile(file + '.gz', g); gz = g.length; }
+    if (b.length < raw) {
+      await writeFile(file + '.br', b);
+      br = b.length;
+    }
+    if (g.length < raw) {
+      await writeFile(file + '.gz', g);
+      gz = g.length;
+    }
   }
   rows.push({ file: path.relative(DIST, file), raw, gz, br });
 }
@@ -84,5 +103,10 @@ console.log(`\n${'fichier'.padEnd(44)}${'brut Ko'.padStart(8)}${'gzip Ko'.padSta
 for (const r of rows) console.log(`${r.file.padEnd(44)}${kb(r.raw)} ${kb(r.gz)} ${kb(r.br)}`);
 const initial = rows.filter((r) => ['index.html', appJs.slice(1), mainCss.slice(1), 'favicon.svg'].includes(r.file));
 const sum = (k) => initial.reduce((s, r) => s + (r[k] ?? r.raw), 0);
-console.log(`\nChargement initial (HTML + app.js + CSS + favicon, hors chunk de page) : ${kb(sum('raw'))} Ko brut, ${kb(sum('br'))} Ko br\n`);
-await writeFile(path.join(DIST, '..', 'docs', 'build-sizes.json'), JSON.stringify({ files: rows }, null, 2) + '\n').catch(() => {});
+console.log(
+  `\nChargement initial (HTML + app.js + CSS + favicon, hors chunk de page) : ${kb(sum('raw'))} Ko brut, ${kb(sum('br'))} Ko br\n`,
+);
+await writeFile(
+  path.join(DIST, '..', 'docs', 'build-sizes.json'),
+  JSON.stringify({ files: rows }, null, 2) + '\n',
+).catch(() => {});

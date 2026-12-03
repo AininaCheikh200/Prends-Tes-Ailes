@@ -46,28 +46,39 @@ async function rendererFootprints() {
   for (const p of processInfo.filter((p) => p.type === 'renderer')) {
     try {
       if (platform() === 'darwin') {
-        const txt = execFileSync('footprint', ['-f', 'bytes', '--noCategories', '-p', String(p.id)], { encoding: 'utf8' });
+        const txt = execFileSync('footprint', ['-f', 'bytes', '--noCategories', '-p', String(p.id)], {
+          encoding: 'utf8',
+        });
         const m = txt.match(/Footprint:\s*(\d+)\s*B/i) ?? txt.match(/(\d+)\s*B\s*\(/);
         if (m) out.push({ pid: p.id, bytes: Number(m[1]) });
       } else if (platform() === 'linux') {
         const txt = readFileSync(`/proc/${p.id}/smaps_rollup`, 'utf8');
         out.push({ pid: p.id, bytes: Number(txt.match(/^Pss:\s+(\d+)/m)[1]) * 1024 });
       }
-    } catch { /* process gone or not permitted */ }
+    } catch {
+      /* process gone or not permitted */
+    }
   }
   return out.sort((a, b) => b.bytes - a.bytes);
 }
 
 function serverRss() {
   try {
-    const pid = execFileSync('lsof', ['-ti', `tcp:${PORT}`, '-sTCP:LISTEN'], { encoding: 'utf8' }).trim().split('\n')[0];
+    const pid = execFileSync('lsof', ['-ti', `tcp:${PORT}`, '-sTCP:LISTEN'], { encoding: 'utf8' })
+      .trim()
+      .split('\n')[0];
     const kb = Number(execFileSync('ps', ['-o', 'rss=', '-p', pid], { encoding: 'utf8' }).trim());
     return { pid, bytes: kb * 1024 };
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 async function snapshot(label) {
-  for (let i = 0; i < 3; i++) { await s('HeapProfiler.collectGarbage'); await sleep(200); }
+  for (let i = 0; i < 3; i++) {
+    await s('HeapProfiler.collectGarbage');
+    await sleep(200);
+  }
   const metrics = Object.fromEntries((await s('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]));
   const r = {
     label,
@@ -78,14 +89,17 @@ async function snapshot(label) {
     listeners: metrics.JSEventListeners,
     documents: metrics.Documents,
     // Same API as the "Mesurer" button of /memoire (needs the COOP/COEP headers).
-    pageBytes: await evaluate('crossOriginIsolated && performance.measureUserAgentSpecificMemory ? performance.measureUserAgentSpecificMemory().then(m => m.bytes, () => null) : null'),
+    pageBytes: await evaluate(
+      'crossOriginIsolated && performance.measureUserAgentSpecificMemory ? performance.measureUserAgentSpecificMemory().then(m => m.bytes, () => null) : null',
+    ),
     renderers: await rendererFootprints(),
     server: serverRss(),
   };
   return r;
 }
 
-const cycle = async () => evaluate(`(async () => {
+const cycle = async () =>
+  evaluate(`(async () => {
   for (const p of ${JSON.stringify(ROUTES)}) {
     history.pushState(null, '', p);
     dispatchEvent(new PopStateEvent('popstate'));
@@ -102,21 +116,44 @@ for (let i = 0; i < CYCLES; i++) await cycle();
 results.push(await snapshot(`après ${CYCLES} cycles de plus`));
 const seconds = ((Date.now() - t0) / 1000).toFixed(1);
 
-console.log(`\nURL : ${URL_}   Chrome : ${HEADED ? 'fenêtré' : 'headless'}${REDUCED ? ' (mouvement réduit)' : ''}   Parcours : ${ROUTES.join(' -> ')}`);
+console.log(
+  `\nURL : ${URL_}   Chrome : ${HEADED ? 'fenêtré' : 'headless'}${REDUCED ? ' (mouvement réduit)' : ''}   Parcours : ${ROUTES.join(' -> ')}`,
+);
 console.log(`${CYCLES} cycles = ${CYCLES * ROUTES.length} navigations en ${seconds} s\n`);
-const cols = ['étape', 'tas JS Mo', 'page (UASM) Mo', 'nœuds DOM', 'éléments', 'écouteurs', 'onglet Mo', 'serveur RSS Mo'];
+const cols = [
+  'étape',
+  'tas JS Mo',
+  'page (UASM) Mo',
+  'nœuds DOM',
+  'éléments',
+  'écouteurs',
+  'onglet Mo',
+  'serveur RSS Mo',
+];
 console.log(cols.join(' | '));
 for (const r of results) {
-  console.log([
-    r.label, MB(r.jsHeapUsed), r.pageBytes == null ? 'n/d' : MB(r.pageBytes), r.domNodes, r.elementsInDocument, r.listeners,
-    r.renderers[0] ? MB(r.renderers[0].bytes) : 'n/d',
-    r.server ? MB(r.server.bytes) : 'n/d',
-  ].join(' | '));
+  console.log(
+    [
+      r.label,
+      MB(r.jsHeapUsed),
+      r.pageBytes == null ? 'n/d' : MB(r.pageBytes),
+      r.domNodes,
+      r.elementsInDocument,
+      r.listeners,
+      r.renderers[0] ? MB(r.renderers[0].bytes) : 'n/d',
+      r.server ? MB(r.server.bytes) : 'n/d',
+    ].join(' | '),
+  );
 }
 const [, warm, end] = results;
 const d = (k) => end[k] - warm[k];
-console.log(`\nVariation après ${CYCLES} cycles (vs après 1 cycle) : tas JS ${d('jsHeapUsed') >= 0 ? '+' : ''}${(d('jsHeapUsed') / 1024).toFixed(1)} Ko, nœuds DOM ${d('domNodes') >= 0 ? '+' : ''}${d('domNodes')}, écouteurs ${d('listeners') >= 0 ? '+' : ''}${d('listeners')}`);
-if (end.renderers.length > 1) console.log(`Processus de rendu mesurés (le plus gros = l'onglet) : ${end.renderers.map((r) => `${r.pid}: ${MB(r.bytes)} Mo`).join(', ')}`);
+console.log(
+  `\nVariation après ${CYCLES} cycles (vs après 1 cycle) : tas JS ${d('jsHeapUsed') >= 0 ? '+' : ''}${(d('jsHeapUsed') / 1024).toFixed(1)} Ko, nœuds DOM ${d('domNodes') >= 0 ? '+' : ''}${d('domNodes')}, écouteurs ${d('listeners') >= 0 ? '+' : ''}${d('listeners')}`,
+);
+if (end.renderers.length > 1)
+  console.log(
+    `Processus de rendu mesurés (le plus gros = l'onglet) : ${end.renderers.map((r) => `${r.pid}: ${MB(r.bytes)} Mo`).join(', ')}`,
+  );
 const tab = end.renderers[0]?.bytes ?? 0;
 const srv = end.server?.bytes ?? 0;
 console.log(`Total onglet + serveur : ${MB(tab + srv)} Mo (limite du défi : 300 Mo)\n`);

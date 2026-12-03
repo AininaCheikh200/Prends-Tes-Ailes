@@ -50,14 +50,21 @@ export function mountPaginatedList(container, { fetchPage, renderItem, pageSize 
     } finally {
       signal?.removeEventListener('abort', onAbort);
       if (inflight === ctrl) inflight = null;
-      if (!signal?.aborted) { prev.disabled = page <= 1; next.disabled = page >= pages; }
+      if (!signal?.aborted) {
+        prev.disabled = page <= 1;
+        next.disabled = page >= pages;
+      }
     }
   }
 
-  nav.addEventListener('click', (e) => {
-    const dir = Number(e.target.closest('button')?.dataset.dir);
-    if (dir) load(page + dir);
-  }, { signal });
+  nav.addEventListener(
+    'click',
+    (e) => {
+      const dir = Number(e.target.closest('button')?.dataset.dir);
+      if (dir) load(page + dir);
+    },
+    { signal },
+  );
 
   return load(1);
 }

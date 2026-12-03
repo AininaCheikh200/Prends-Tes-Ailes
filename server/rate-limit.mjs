@@ -22,7 +22,12 @@ export function createRateLimiter({ max = 600, windowMs = 60_000, maxKeys = 10_0
       e.count += 1;
       return e.count <= max;
     },
-    get size() { return hits.size; },
-    close() { clearInterval(sweep); hits.clear(); },
+    get size() {
+      return hits.size;
+    },
+    close() {
+      clearInterval(sweep);
+      hits.clear();
+    },
   };
 }

@@ -24,4 +24,6 @@ export async function getPage(path, { page = 1, size = 20, signal } = {}) {
   return data;
 }
 
-export function clearApiCache() { cache.clear(); }
+export function clearApiCache() {
+  cache.clear();
+}

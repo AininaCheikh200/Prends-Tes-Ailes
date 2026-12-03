@@ -7,7 +7,9 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { createServer } from '../server/server.mjs';
 
-let dir; let server; let port;
+let dir;
+let server;
+let port;
 
 // Raw request so that paths like /%2e%2e/ reach the server exactly as sent.
 function req(p, { method = 'GET', headers = {} } = {}) {
@@ -62,7 +64,15 @@ test('client routes fall back to the shell, missing files are 404', async () => 
 });
 
 test('blocks path traversal and dotfiles', async () => {
-  for (const p of ['/../secret.txt', '/%2e%2e/secret.txt', '/..%2fsecret.txt', '/js/..%2f..%2fsecret.txt', '/%2e%2e%2f%2e%2e%2fsecret.txt', '/.env', '/js/%2e%65nv']) {
+  for (const p of [
+    '/../secret.txt',
+    '/%2e%2e/secret.txt',
+    '/..%2fsecret.txt',
+    '/js/..%2f..%2fsecret.txt',
+    '/%2e%2e%2f%2e%2e%2fsecret.txt',
+    '/.env',
+    '/js/%2e%65nv',
+  ]) {
     const r = await req(p);
     assert.ok([400, 404].includes(r.status), `${p} -> ${r.status}`);
     assert.doesNotMatch(r.body.toString(), /TOP SECRET|API_KEY/, p);
@@ -81,7 +91,9 @@ test('serves precompressed brotli with immutable caching for hashed files', asyn
   assert.match(zlib.brotliDecompressSync(r.body).toString(), /export const x/);
   const plain = await req('/js/app-ABCDEFGH.js');
   assert.equal(plain.headers['content-encoding'], undefined);
-  const again = await req('/js/app-ABCDEFGH.js', { headers: { 'accept-encoding': 'br', 'if-none-match': r.headers.etag } });
+  const again = await req('/js/app-ABCDEFGH.js', {
+    headers: { 'accept-encoding': 'br', 'if-none-match': r.headers.etag },
+  });
   assert.equal(again.status, 304);
 });
 

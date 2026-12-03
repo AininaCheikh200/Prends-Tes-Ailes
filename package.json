@@ -13,10 +13,17 @@
     "start": "NODE_ENV=production node --env-file-if-exists=.env --max-old-space-size=48 --lite-mode server/server.mjs --root=dist",
     "optimize-images": "node scripts/optimize-images.mjs",
     "test": "node --test test/",
-    "audit": "npm audit --omit=dev"
+    "audit": "npm audit --omit=dev",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@eslint/js": "10.0.1",
     "esbuild": "0.28.2",
+    "eslint": "10.16.0",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
     "sharp": "0.35.6"
   }
 }

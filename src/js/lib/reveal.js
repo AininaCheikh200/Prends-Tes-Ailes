@@ -9,26 +9,45 @@ export const reducedMotion = () => reduce.matches;
 
 export function revealOnce(elements, signal, onReveal) {
   const pending = new Set(elements);
-  const show = (el) => { el.classList.add('is-visible'); onReveal?.(el); };
+  const show = (el) => {
+    el.classList.add('is-visible');
+    onReveal?.(el);
+  };
   if (!pending.size) return;
-  if (reducedMotion() || typeof IntersectionObserver === 'undefined') { pending.forEach(show); return; }
+  if (reducedMotion() || typeof IntersectionObserver === 'undefined') {
+    pending.forEach(show);
+    return;
+  }
 
-  const io = new IntersectionObserver((entries) => {
-    for (const e of entries) {
-      if (!e.isIntersecting) continue;
-      io.unobserve(e.target);
-      pending.delete(e.target);
-      show(e.target);
-    }
-    if (!pending.size) io.disconnect();
-  }, { threshold: 0.35 });
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (!e.isIntersecting) continue;
+        io.unobserve(e.target);
+        pending.delete(e.target);
+        show(e.target);
+      }
+      if (!pending.size) io.disconnect();
+    },
+    { threshold: 0.35 },
+  );
   pending.forEach((el) => io.observe(el));
-  signal.addEventListener('abort', () => { io.disconnect(); pending.clear(); }, { once: true });
+  signal.addEventListener(
+    'abort',
+    () => {
+      io.disconnect();
+      pending.clear();
+    },
+    { once: true },
+  );
 }
 
 // Counts a number up to its final value once (real data only). Stops on abort.
 export function countUp(el, to, { signal, duration = 900, format }) {
-  if (reducedMotion()) { el.textContent = format(to); return; }
+  if (reducedMotion()) {
+    el.textContent = format(to);
+    return;
+  }
   const start = performance.now();
   let raf = requestAnimationFrame(function step(now) {
     const t = Math.min(1, (now - start) / duration);

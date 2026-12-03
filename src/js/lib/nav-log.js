@@ -10,5 +10,9 @@ export function logNavigation(entry) {
   if (entries.length > MAX) entries.length = MAX;
 }
 
-export function getNavigations() { return entries.slice(); }
-export function navigationCount() { return total; }
+export function getNavigations() {
+  return entries.slice();
+}
+export function navigationCount() {
+  return total;
+}

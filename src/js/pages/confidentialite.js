@@ -10,7 +10,7 @@ export default function mount(root, { signal }) {
     signal,
     eyebrow: 'Informations légales',
     title: 'Confidentialité et cookies',
-    lead: 'Ce site ne vous demande aucune donnée personnelle. Voici exactement ce qu\'il fait, et ne fait pas.',
+    lead: "Ce site ne vous demande aucune donnée personnelle. Voici exactement ce qu'il fait, et ne fait pas.",
     updated: '3 décembre 2026',
     summary: `
       <ul class="summary" aria-label="En bref">

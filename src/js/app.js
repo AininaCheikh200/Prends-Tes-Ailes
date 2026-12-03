@@ -38,17 +38,24 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 function teardown() {
   if (!current) return;
   current.ctrl.abort();
-  try { current.cleanup?.(); } catch (err) { console.error(err); }
+  try {
+    current.cleanup?.();
+  } catch (err) {
+    console.error(err);
+  }
   current = null;
 }
 
 function updateNav(path) {
   let active = null;
   for (const a of navLinks) {
-    if (a.getAttribute('href') === path) { a.setAttribute('aria-current', 'page'); active = a; }
-    else a.removeAttribute('aria-current');
+    if (a.getAttribute('href') === path) {
+      a.setAttribute('aria-current', 'page');
+      active = a;
+    } else a.removeAttribute('aria-current');
   }
-  if (active) active.append(ink); else ink.remove();
+  if (active) active.append(ink);
+  else ink.remove();
 }
 
 // Shown when a page module cannot be downloaded (offline, deploy in progress...).
@@ -100,9 +107,15 @@ async function render(path, { hash = '', focus = true, animate = true, initial =
     } catch (err) {
       if (!ctrl.signal.aborted) console.error(err);
     }
-    if (id !== navId) { ctrl.abort(); try { cleanup?.(); } catch {} return; }
+    if (id !== navId) {
+      ctrl.abort();
+      try {
+        cleanup?.();
+      } catch {}
+      return;
+    }
     current = { ctrl, cleanup };
-    document.title = mod.title ? `${mod.title} · NightShift` : 'NightShift · La Nuit de l\'Info 2026';
+    document.title = mod.title ? `${mod.title} · NightShift` : "NightShift · La Nuit de l'Info 2026";
     updateNav(path);
     target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
     if (target) target.scrollIntoView({ behavior: 'instant' });
@@ -141,31 +154,39 @@ function normalise(pathname) {
 }
 
 // One delegated click listener for every internal link, instead of one per <a>.
-document.addEventListener('click', (e) => {
-  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-  const a = e.target.closest?.('a[href]');
-  if (!a || a.target || a.hasAttribute('download')) return;
-  const url = new URL(a.href, location.href);
-  if (url.origin !== location.origin || /\.[a-z0-9]+$/i.test(url.pathname)) return;
-  const path = normalise(url.pathname);
-  // Compare with the latest *requested* page, not the one on screen: while a navigation is
-  // in flight, a click on the page still displayed must start a new navigation.
-  if (path === requestedPath) {
-    if (url.hash) return; // in-page anchor: native scroll (smooth unless reduced motion)
-    e.preventDefault(); // link to the current page: back to the top instead of re-rendering
-    window.scrollTo({ top: 0 });
-    root.querySelector('h1')?.focus({ preventScroll: true });
-    return;
-  }
-  e.preventDefault();
-  history.pushState(null, '', path + url.hash);
-  render(path, { hash: url.hash });
-}, { signal: app.signal });
+document.addEventListener(
+  'click',
+  (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest?.('a[href]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || /\.[a-z0-9]+$/i.test(url.pathname)) return;
+    const path = normalise(url.pathname);
+    // Compare with the latest *requested* page, not the one on screen: while a navigation is
+    // in flight, a click on the page still displayed must start a new navigation.
+    if (path === requestedPath) {
+      if (url.hash) return; // in-page anchor: native scroll (smooth unless reduced motion)
+      e.preventDefault(); // link to the current page: back to the top instead of re-rendering
+      window.scrollTo({ top: 0 });
+      root.querySelector('h1')?.focus({ preventScroll: true });
+      return;
+    }
+    e.preventDefault();
+    history.pushState(null, '', path + url.hash);
+    render(path, { hash: url.hash });
+  },
+  { signal: app.signal },
+);
 
-window.addEventListener('popstate', () => {
-  const path = normalise(location.pathname);
-  if (path === requestedPath) return; // only the #fragment changed
-  render(path, { hash: location.hash });
-}, { signal: app.signal });
+window.addEventListener(
+  'popstate',
+  () => {
+    const path = normalise(location.pathname);
+    if (path === requestedPath) return; // only the #fragment changed
+    render(path, { hash: location.hash });
+  },
+  { signal: app.signal },
+);
 
 render(normalise(location.pathname), { hash: location.hash, focus: false, animate: false, initial: true });

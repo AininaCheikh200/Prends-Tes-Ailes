@@ -67,6 +67,7 @@ node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 | `npm test` | Tests unitaires et tests de sécurité du serveur (`node --test`) |
 | `npm run audit` | Audit des dépendances d'exécution |
 | `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
+| `npm run diagrams` | Régénère les diagrammes de `docs/architecture.md` (mermaid-cli requis : `npm i -g @mermaid-js/mermaid-cli`) |
 | `node scripts/check-ui.mjs` | 31 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, erreurs console et CSP |
 
 ## Docker

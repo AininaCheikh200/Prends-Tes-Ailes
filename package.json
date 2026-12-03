@@ -16,7 +16,8 @@
     "audit": "npm audit --omit=dev",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "diagrams": "node scripts/diagrams.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

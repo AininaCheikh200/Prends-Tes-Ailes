@@ -1,0 +1,51 @@
+%% Généré par scripts/diagrams.mjs à partir des imports réels de src/js. Ne pas modifier à la main.
+flowchart LR
+  subgraph shell["Coquille (chargée au démarrage)"]
+    direction TB
+    app_js["app.js"]
+  end
+  subgraph pages["Pages (une par route, chargée à l'ouverture)"]
+    direction TB
+    pages_confidentialite_js["pages/confidentialite.js"]
+    pages_home_js["pages/home.js"]
+    pages_memoire_js["pages/memoire.js"]
+    pages_mentions_legales_js["pages/mentions-legales.js"]
+    pages_not_found_js["pages/not-found.js"]
+  end
+  subgraph lib["Bibliothèque partagée"]
+    direction TB
+    lib_api_js["lib/api.js"]
+    lib_bounded_cache_js["lib/bounded-cache.js"]
+    lib_budget_js["lib/budget.js"]
+    lib_doc_js["lib/doc.js"]
+    lib_icons_js["lib/icons.js"]
+    lib_nav_log_js["lib/nav-log.js"]
+    lib_reveal_js["lib/reveal.js"]
+  end
+  subgraph data["Données mesurées"]
+    direction TB
+    data_mesures_js["data/mesures.js"]
+  end
+  app_js --> lib_nav_log_js
+  app_js -. "import()" .-> pages_home_js
+  app_js -. "import()" .-> pages_memoire_js
+  app_js -. "import()" .-> pages_mentions_legales_js
+  app_js -. "import()" .-> pages_confidentialite_js
+  app_js -. "import()" .-> pages_not_found_js
+  lib_api_js --> lib_bounded_cache_js
+  lib_budget_js --> data_mesures_js
+  lib_budget_js --> lib_reveal_js
+  lib_doc_js --> lib_icons_js
+  pages_confidentialite_js --> lib_doc_js
+  pages_confidentialite_js --> lib_icons_js
+  pages_home_js --> lib_icons_js
+  pages_home_js --> lib_budget_js
+  pages_home_js --> lib_reveal_js
+  pages_memoire_js --> lib_icons_js
+  pages_memoire_js --> lib_nav_log_js
+  pages_memoire_js --> lib_budget_js
+  pages_memoire_js --> lib_reveal_js
+  pages_memoire_js --> data_mesures_js
+  pages_mentions_legales_js --> lib_doc_js
+  pages_not_found_js --> lib_icons_js
+  %% Modules importés par aucun autre (bibliothèques prêtes pour le sujet) : lib/paginated-list.js, lib/picture.js

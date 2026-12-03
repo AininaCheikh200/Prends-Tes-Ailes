@@ -1,0 +1,28 @@
+%% Vue d'ensemble : du code source à l'onglet, avec le budget mémoire de chaque partie.
+flowchart TB
+  subgraph build["Build, sur la machine de développement uniquement"]
+    direction LR
+    assets["assets/<br/>images sources"] -->|"sharp : redimensionnement<br/>AVIF + WebP"| img["src/img/"]
+    src["src/<br/>HTML, une feuille CSS,<br/>JavaScript natif"] -->|"esbuild : tree-shaking,<br/>un chunk par page, minification"| dist["dist/<br/>noms à empreinte<br/>+ .br et .gz précompressés"]
+    img --> dist
+  end
+
+  subgraph container["Conteneur Docker · mem_limit 300m · lecture seule"]
+    direction LR
+    server["server/server.mjs<br/>node:http sans framework<br/>--lite-mode, tas V8 ≤ 48 Mo"]
+    rl["server/rate-limit.mjs<br/>≤ 10 000 adresses suivies"]
+    server --- rl
+  end
+
+  subgraph tab["Onglet du navigateur"]
+    direction LR
+    shell["index.html + app.js<br/>routeur, chargé au démarrage"]
+    page["une seule page montée<br/>dans main"]
+    shell -. "import() à l'ouverture d'une page" .-> page
+  end
+
+  dist -->|"fichiers lus en flux,<br/>aucun cache en mémoire"| server
+  server -->|"CSP stricte, COOP/COEP,<br/>Brotli précompressé"| shell
+
+  budget[["Objectifs : onglet < 50 Mo · serveur < 100 Mo · total ≤ 300 Mo"]]
+  shell ~~~ budget

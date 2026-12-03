@@ -1,0 +1,28 @@
+%% Cycle de vie d'une navigation dans le routeur (src/js/app.js).
+sequenceDiagram
+  actor U as Utilisateur
+  participant R as Routeur (app.js)
+  participant M as Module de la page
+  participant A as Page actuelle
+  participant N as Navigateur
+
+  U->>R: clic sur un lien interne
+  alt même page que la dernière demandée
+    R->>N: retour en haut, focus sur le titre
+  else autre page
+    R->>N: history.pushState()
+    R->>M: import() : réseau la première fois, ensuite déjà en mémoire
+    Note over R: barre de chargement seulement au-delà de 150 ms
+    opt une navigation plus récente a commencé entre-temps
+      R-->>R: abandon (compteur navId)
+    end
+    R->>N: startViewTransition(), sauf mouvement réduit ou onglet masqué
+    Note over R,N: garde de 400 ms : skipTransition() si la fenêtre ne produit aucune image
+    R->>A: signal.abort() puis cleanup()
+    Note over A: écouteurs, minuteurs et observateurs libérés
+    R->>N: main.replaceChildren()
+    R->>M: mount(root, { signal })
+    R->>N: titre de l'onglet, lien actif, retour en haut
+    R->>N: focus sur le h1 de la nouvelle page
+    R->>R: logNavigation() dans un tampon de 10 entrées
+  end

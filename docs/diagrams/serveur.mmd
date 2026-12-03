@@ -1,0 +1,22 @@
+%% Traitement d'une requête par server/server.mjs, dans l'ordre exact du code.
+flowchart TD
+  req(["Requête HTTP"]) --> h["En-têtes de sécurité<br/>CSP, COOP/COEP, nosniff, X-Frame-Options"]
+  h --> rl{"Plus de 600 requêtes<br/>par minute pour cette IP ?"}
+  rl -- oui --> r429["429 + Retry-After"]
+  rl -- non --> m{"GET ou HEAD ?"}
+  m -- non --> r405["405"]
+  m -- oui --> dec{"Chemin décodable,<br/>sans octet nul ni barre oblique inverse ?"}
+  dec -- non --> r400["400"]
+  dec -- oui --> hz{"Chemin = /healthz ?"}
+  hz -- oui --> ok["200 ok"]
+  hz -- non --> dot{"Un segment commence par un point,<br/>ou le chemin sort de la racine ?"}
+  dot -- oui --> r404a["404"]
+  dot -- non --> f{"Fichier existant ?"}
+  f -- oui --> enc
+  f -- non --> ext{"Chemin sans extension ?"}
+  ext -- oui --> idx["index.html<br/>(route de l'application)"] --> enc
+  ext -- non --> r404b["404"]
+  enc{"Version .br ou .gz acceptée<br/>et présente ?"} -- "oui : on l'envoie" --> etag
+  enc -- non --> etag{"ETag identique<br/>à celui du client ?"}
+  etag -- oui --> r304["304, corps vide"]
+  etag -- non --> stream["200, fichier lu en flux<br/>par blocs de 16 Ko"]

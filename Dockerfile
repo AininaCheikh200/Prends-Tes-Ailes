@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY src ./src
 COPY scripts ./scripts
+COPY content ./content
 RUN node scripts/build.mjs
 
 # Runtime stage: Node + the zero-dependency server + static files only (no node_modules).

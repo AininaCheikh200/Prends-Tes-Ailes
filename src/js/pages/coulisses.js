@@ -1,18 +1,18 @@
-// Home page. Section 01 is replaced once the subject of the night is published.
-import { svg, arrowRight, clock, layers, download, power, server, cookieOff, eyeOff, shield } from '../lib/icons.js';
+// Backstage (« Coulisses ») : how the museum stays under 300 MB, with measured numbers.
+import { svg, arrowRight, layers, download, power, server, cookieOff, eyeOff, shield } from '../lib/icons.js';
 import { mountBudget } from '../lib/budget.js';
 import { revealOnce } from '../lib/reveal.js';
 
-export const title = '';
+export const title = 'Coulisses';
 
-export default function mount(root, { signal, initial }) {
+export default function mount(root, { signal }) {
   root.innerHTML = `
-    <section class="hero${initial ? ' hero--intro' : ''}" aria-labelledby="hero-title">
+    <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">La Nuit de l'Info 2026 · SupNum, Mauritanie</p>
-          <h1 id="hero-title" tabindex="-1">NightShift <span>Un site construit en une nuit, qui tient sous 300&nbsp;Mo de mémoire, onglet et serveur compris.</span></h1>
-          <p class="lead">Ce site présente le projet de notre équipe et la façon dont nous le gardons léger. Chaque chiffre affiché a été mesuré.</p>
+          <p class="eyebrow">Prends tes ailes ! · équipe NightShift, SupNum</p>
+          <h1 id="hero-title" tabindex="-1">Les coulisses du musée <span>Tout le musée tient sous 300&nbsp;Mo de mémoire, onglet et serveur compris.</span></h1>
+          <p class="lead">Un musée de quarante ans de réussites, construit en une nuit, qui reste léger même sur un vieil ordinateur. Chaque chiffre affiché ici a été mesuré.</p>
           <div class="hero-actions">
             <a class="btn btn-primary" href="/memoire">Mesurer cet onglet ${svg(arrowRight, 'icon-nudge')}</a>
             <a class="btn btn-secondary" href="#principes">Comment il reste léger</a>
@@ -27,29 +27,12 @@ export default function mount(root, { signal, initial }) {
       </div>
     </section>
 
-    <section class="section" aria-labelledby="projet-title">
-      <div class="wrap">
-        <div class="section-head">
-          <p class="section-num">01</p>
-          <h2 id="projet-title">Le projet</h2>
-        </div>
-        <div class="empty">
-          <div class="empty-icon">${svg(clock)}</div>
-          <div>
-            <p class="status">En attente</p>
-            <h3>Le sujet national est publié au lancement de l'épreuve</h3>
-            <p>Cette section présentera le service développé pendant la nuit en réponse au sujet, avec ses fonctionnalités et la manière de l'utiliser.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <section class="section" id="principes" aria-labelledby="principes-title">
       <div class="wrap">
         <div class="section-head">
-          <p class="section-num">02</p>
+          <p class="section-num">01</p>
           <h2 id="principes-title">Quatre règles pour rester léger</h2>
-          <p class="section-lead">La mémoire est une contrainte de conception, pas un réglage de fin de projet. Ces règles s'appliquent à chaque page du site.</p>
+          <p class="section-lead">La mémoire est une contrainte de conception, pas un réglage de fin de projet. Ces règles s'appliquent à chaque salle, chaque cartel et chaque visite.</p>
         </div>
         <ul class="features">
           <li class="feature">
@@ -59,8 +42,8 @@ export default function mount(root, { signal, initial }) {
           </li>
           <li class="feature">
             <div class="feature-icon">${svg(download)}</div>
-            <h3>Du code chargé à la demande</h3>
-            <p>Chaque page est un module séparé, téléchargé seulement à sa première ouverture.</p>
+            <h3>Du code et des œuvres chargés à la demande</h3>
+            <p>Chaque page est un module séparé, et chaque salle un petit fichier de 3&nbsp;Ko environ : rien n'est téléchargé avant d'être visité.</p>
           </li>
           <li class="feature">
             <div class="feature-icon">${svg(power)}</div>
@@ -79,7 +62,7 @@ export default function mount(root, { signal, initial }) {
     <section class="section" aria-labelledby="flow-title">
       <div class="wrap flow">
         <div class="section-head">
-          <p class="section-num">03</p>
+          <p class="section-num">02</p>
           <h2 id="flow-title">Ce qui se passe quand vous cliquez sur un lien</h2>
           <p class="section-lead">La page ne se recharge jamais entièrement. Le routeur du site enchaîne quatre étapes, dans cet ordre.</p>
         </div>

@@ -1,6 +1,7 @@
 # NightShift · Nuit de l'Info 2026
 
-Team site for the « Prends tes ailes ! » challenge: **≤ 300 MB total memory (browser tab + server)**.
+Museum of humanity's achievements 2006-2046 (national subject, `docs/defis/sujet-national-musee.md`),
+built for the « Prends tes ailes ! » challenge: **≤ 300 MB total memory (browser tab + server)**.
 Internal targets: Chrome tab < 50 MB, server RSS < 100 MB, flat memory over a long session.
 Every change is judged against that budget. Full details: `README.md`, `docs/memoire.md`.
 
@@ -15,14 +16,21 @@ Every change is judged against that budget. Full details: `README.md`, `docs/mem
 - `npm run dev`: serves `src/` (port from `PORT`, see `.claude/launch.json`: dev=5173, prod=8080)
 - `npm run build`, then `npm start`: production on `dist/`
 - `npm test`: node:test (`test/`)
-- `node scripts/check-ui.mjs --url=http://127.0.0.1:8080`: 31 UI checks in real Chrome (prod server running)
+- `node scripts/check-ui.mjs --url=http://127.0.0.1:8080`: 70 UI checks in real Chrome (prod server running)
 - `node scripts/measure-memory.mjs`: memory measurement, protocol in `scripts/measure.md`
 - `npm run lint` / `npm run format` / `npm run format:check`: ESLint + Prettier (dev only)
 - A PostToolUse hook (`.claude/hooks/format-lint.mjs`) formats every edited file and runs `eslint --fix`;
   remaining ESLint errors come back as a blocking message: fix them before moving on.
 
+## Museum content
+- Single source: `content/musee.mjs`. Then `npm run data` (validates, regenerates `src/data/musee/`, never edit those).
+- 2006-2026 = real achievements only, verifiable facts. 2027-2046 = imagined (`futur: true`), no real person
+  or organisation credited. `test/musee.test.mjs` enforces it.
+- Pages load the index + only the room they show (`src/js/lib/musee-data.js`, bounded cache).
+
 ## Page contract (src/js/pages/*.js)
-- `export const title` + `export default function mount(root, { signal })`
+- `export const title` + `export default function mount(root, { signal, params })` (`params` from `/salle/:id`-style routes;
+  pages that load data set `document.title` themselves and omit `title`)
 - Every `addEventListener` passes `{ signal }`; timers/observers stop on `signal` abort.
 - User data goes through `textContent`, never `innerHTML`. Lists > 50 items: `mountPaginatedList()`.
 - Typography: `--fs-*` / `--step-*` variables, weights 400/600/700 only.

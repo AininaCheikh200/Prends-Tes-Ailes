@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NightShift · La Nuit de l'Info 2026</title>
+    <title>Le musée du futur · NightShift</title>
     <meta
       name="description"
-      content="Site de l'équipe NightShift (SupNum, Mauritanie) pour La Nuit de l'Info 2026, conçu pour rester sous 300 Mo de mémoire."
+      content="Le musée des réussites de l'Humanité, de 2006 à 2046 : salles thématiques, visites guidées et souvenirs du futur. Un site de l'équipe NightShift pour La Nuit de l'Info 2026."
     />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f6f4ef" media="(prefers-color-scheme: light)" />
@@ -28,10 +28,19 @@
           <span>NightShift</span>
           <span class="brand-tag" aria-hidden="true">NDI 2026</span>
         </a>
-        <nav aria-label="Navigation principale">
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <path class="menu-open" d="M4 7h16M4 12h16M4 17h16" />
+            <path class="menu-close" d="m6 6 12 12M18 6 6 18" />
+          </svg>
+          <span>Menu</span>
+        </button>
+        <nav id="site-nav" aria-label="Navigation principale">
           <ul class="nav">
-            <li><a href="/">Accueil</a></li>
-            <li><a href="/memoire">Mémoire</a></li>
+            <li><a href="/">Le musée</a></li>
+            <li><a href="/collection">Collection</a></li>
+            <li><a href="/visites">Visites guidées</a></li>
+            <li><a href="/coulisses">Coulisses</a></li>
           </ul>
         </nav>
       </div>
@@ -51,12 +60,18 @@
             </svg>
             <span>NightShift</span>
           </a>
-          <p>Équipe de SupNum, Mauritanie, pour La Nuit de l'Info 2026.</p>
+          <p>
+            Le musée des réussites de l'Humanité, 2006-2046. Imaginé par l'équipe NightShift (SupNum, Mauritanie) pour
+            La Nuit de l'Info 2026.
+          </p>
         </div>
-        <nav aria-label="Pages du site">
-          <p class="footer-title">Site</p>
+        <nav aria-label="Pages du musée">
+          <p class="footer-title">Le musée</p>
           <ul>
-            <li><a href="/">Accueil</a></li>
+            <li><a href="/">Plan du musée</a></li>
+            <li><a href="/collection">Toute la collection</a></li>
+            <li><a href="/visites">Visites guidées</a></li>
+            <li><a href="/coulisses">Coulisses</a></li>
             <li><a href="/memoire">Mémoire de l'onglet</a></li>
           </ul>
         </nav>

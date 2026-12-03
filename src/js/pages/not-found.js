@@ -13,10 +13,10 @@ export default function mount(root) {
       <div class="lost-copy">
         <p class="lost-code">ERREUR 404</p>
         <h1 tabindex="-1">Cette page n'existe pas</h1>
-        <p class="lead">L'adresse <span class="lost-path"></span> ne correspond à aucune page du site. Le lien est peut-être incomplet ou ancien.</p>
+        <p class="lead">L'adresse <span class="lost-path"></span> ne correspond à aucune page du site. Le lien est peut-être incomplet, ou ce souvenir s'est déjà effacé.</p>
         <ul class="link-cards" aria-label="Pages disponibles">
-          <li><a class="link-card" href="/"><strong>Accueil</strong><span>Le projet et ses règles de légèreté</span>${svg(arrowRight)}</a></li>
-          <li><a class="link-card" href="/memoire"><strong>Mémoire</strong><span>Mesures en direct de cet onglet</span>${svg(arrowRight)}</a></li>
+          <li><a class="link-card" href="/"><strong>Le musée</strong><span>Le plan et les six salles</span>${svg(arrowRight)}</a></li>
+          <li><a class="link-card" href="/collection"><strong>Collection</strong><span>Toutes les œuvres, avec recherche</span>${svg(arrowRight)}</a></li>
         </ul>
       </div>
     </div>

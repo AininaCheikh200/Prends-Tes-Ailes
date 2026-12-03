@@ -1,9 +1,33 @@
 # NightShift · La Nuit de l'Info 2026
 
-Site de l'équipe **NightShift** (SupNum, Mauritanie) pour La Nuit de l'Info 2026, conçu pour le défi « Prends tes ailes ! » : au plus 300 Mo de mémoire, onglet et serveur compris.
+**Le musée des réussites de l'Humanité, 2006 → 2046** : la réponse de l'équipe **NightShift** (SupNum, Mauritanie) au sujet national de La Nuit de l'Info 2026 (`docs/defis/sujet-national-musee.md`), construite pour le défi « Prends tes ailes ! » : au plus 300 Mo de mémoire, onglet et serveur compris.
 
-> **État actuel :** le socle technique est prêt et mesuré : routeur, serveur, build, optimisation d'images, outils de mesure, pages légales.
-> Les fonctionnalités du sujet national restent à développer après sa publication (voir « Ajouter une page » ci-dessous).
+## Le musée
+
+| Page | Adresse | Ce qu'on y fait |
+|---|---|---|
+| Plan du musée | `/` | Frise de toutes les œuvres de 2006 à 2046, plan des 6 salles et de l'exposition éphémère, visites conseillées, engagements d'accessibilité |
+| Salle thématique | `/salle/<id>` | Les œuvres dans l'ordre du temps : le réel, puis la limite « 2026 · aujourd'hui », puis les souvenirs du futur |
+| Cartel d'une œuvre | `/oeuvre/<id>` | Texte, date, auteurs, nature (réelle ou imaginée), audioguide, visites qui passent par elle, œuvres voisines |
+| Collection | `/collection` | Recherche (sans accents), filtres par salle et par nature, pagination par 12, filtres partageables dans l'adresse |
+| Visites guidées | `/visites`, `/visite/<id>` | Parcours pas à pas, flèches du clavier, étape conservée dans l'adresse, état « visite terminée » |
+| Coulisses | `/coulisses`, `/memoire` | Comment le musée tient sous 300 Mo, mesures en direct de l'onglet |
+
+**Règle d'honnêteté :** les 26 œuvres de 2006 à 2026 sont des réussites réelles et vérifiables ; les 11 œuvres de 2027 à 2046 sont des « souvenirs du futur » imaginés, signalés comme tels partout (badge, frise, salles, cartels, audioguide). Un test l'impose.
+
+### Modifier le contenu du musée
+
+Tout le contenu est dans **`content/musee.mjs`** (salles, œuvres, visites). Après une modification :
+
+```bash
+npm run data
+```
+
+```bash
+npm test
+```
+
+`npm run data` vérifie le contenu (années, identifiants, visites) et régénère `src/data/musee/`. `npm run build` le fait aussi.
 
 ## Pile technique
 
@@ -68,7 +92,7 @@ node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 | `npm run audit` | Audit des dépendances d'exécution |
 | `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
 | `npm run diagrams` | Régénère les diagrammes de `docs/architecture.md` (mermaid-cli requis : `npm i -g @mermaid-js/mermaid-cli`) |
-| `node scripts/check-ui.mjs` | 31 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, erreurs console et CSP |
+| `node scripts/check-ui.mjs` | 70 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, erreurs console et CSP |
 
 ## Docker
 
@@ -116,6 +140,9 @@ src/                 site (servi tel quel en développement)
   js/lib/            api.js (pagination + cache LRU), paginated-list.js, picture.js, bounded-cache.js,
                      icons.js, reveal.js (révélation unique), budget.js (jauge), doc.js (pages légales), nav-log.js
   js/data/mesures.js mesures de référence affichées sur le site (copiées de docs/memoire.md)
+  js/lib/musee-*.js  données du musée (cache borné) et briques d'interface ; audioguide.js
+  data/musee/        GÉNÉRÉ par npm run data : index.json + un fichier par salle
+content/musee.mjs    contenu du musée : source unique
   img/               images générées par optimize-images (+ images.js)
 assets/              images sources
 server/              serveur statique sans dépendance + rate limiter
@@ -147,7 +174,7 @@ test/                tests node:test
 
 Couvert par les tests automatiques (`test/server.test.mjs`) : traversée de répertoires (`..`, `%2e%2e`, `%2f`, `%5c`, octet nul), fichiers cachés (`.env`), méthodes autres que GET et HEAD (405), rate limiting (429), présence des en-têtes de sécurité.
 En-têtes envoyés : CSP stricte (`default-src 'self'`, ni script inline ni style inline), `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, COOP, COEP, CORP et `X-Frame-Options`. Le serveur n'envoie pas de `X-Powered-By`.
-Pas encore de comptes, de base de données ni de formulaires. Si le sujet en demande, il faudra ajouter le hachage Argon2id, des sessions sécurisées, une protection CSRF et des requêtes SQL paramétrées, avec leurs tests.
+Le musée n'a ni compte, ni base de données, ni formulaire envoyé au serveur (la recherche de la collection fonctionne dans le navigateur). Si une fonctionnalité en demande, il faudra ajouter le hachage Argon2id, des sessions sécurisées, une protection CSRF et des requêtes SQL paramétrées, avec leurs tests.
 
 ## À fournir par l'équipe avant la remise
 

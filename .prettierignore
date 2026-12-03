@@ -5,3 +5,4 @@ src/img/
 docs/build-sizes.json
 .serena/
 *.md
+src/data/

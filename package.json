@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "node server/server.mjs --root=src",
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build-data.mjs && node scripts/build.mjs",
     "start": "NODE_ENV=production node --env-file-if-exists=.env --max-old-space-size=48 --lite-mode server/server.mjs --root=dist",
     "optimize-images": "node scripts/optimize-images.mjs",
     "test": "node --test test/",
@@ -17,7 +17,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "diagrams": "node scripts/diagrams.mjs"
+    "diagrams": "node scripts/diagrams.mjs",
+    "data": "node scripts/build-data.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -145,21 +145,22 @@ Interprétation : les nœuds DOM et les écouteurs ne bougent pas. Le tas JS ne 
 
 ## 5. Résultats mémoire finaux
 
-Valeurs du 3 décembre 2026, après la refonte de l'interface (section 6). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
+Valeurs du 3 décembre 2026 sur le **musée complet** (section 7), parcours de 11 routes (salle, cartel, collection, visites, coulisses, mémoire, pages légales, 404, accueil). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
 
 | Mesure | Valeur | Statut |
 |---|---|---|
 | Empreinte de l'onglet, Gestionnaire de tâches de Chrome, Chrome fenêtré | à mesurer | **non mesuré** (chiffre officiel à relever à la main, voir `scripts/measure.md`) |
-| Empreinte du processus de l'onglet, Chrome headless, après 1500 navigations | 40,78 Mo | mesuré (`footprint` macOS) |
-| Empreinte au premier chargement de l'accueil | 34,1 à 34,5 Mo | mesuré |
-| Mémoire JS + DOM de la page (`measureUserAgentSpecificMemory`) | 0,56 Mo au chargement, 0,89 Mo après 1500 navigations | mesuré |
-| Tas JS utilisé | 0,54 à 0,84 Mo | mesuré |
-| Éléments dans le document | 202 (accueil) | mesuré |
-| Nœuds DOM vivants (Performance.getMetrics) | 454, constant | mesuré |
-| RSS du serveur, Node 26 `--lite-mode`, macOS, sans Docker | 53 Mo au repos ; 57 à 62 Mo après 9000 requêtes | mesuré |
+| Empreinte du processus de l'onglet, Chrome headless | 45,1 à 47,25 Mo (pire valeur : 47,25 Mo après 110 navigations) | mesuré (`footprint` macOS) |
+| Empreinte après 1100 navigations | 46,36 Mo | mesuré |
+| Empreinte au premier chargement de l'accueil | 35,3 à 35,6 Mo | mesuré |
+| Mémoire JS + DOM de la page (`measureUserAgentSpecificMemory`) | 0,75 Mo au chargement, 1,30 Mo après 1100 navigations | mesuré |
+| Tas JS utilisé | 0,70 à 1,18 Mo | mesuré |
+| Éléments dans le document | 349 (accueil, avec la frise de 37 œuvres) | mesuré |
+| Nœuds DOM vivants (Performance.getMetrics) | 657, constant | mesuré |
+| Écouteurs JS | 5, constant | mesuré |
+| RSS du serveur, Node 26 `--lite-mode`, macOS, sans Docker | 54 Mo pendant les parcours ; 57 à 62 Mo après 9000 requêtes | mesuré |
 | Mémoire du conteneur (`docker stats`) | à mesurer | **non mesuré** (Docker n'était pas lancé sur la machine de développement) |
-| Total onglet (headless) + serveur | 94 à 95 Mo pendant les parcours | mesuré, hors Docker |
-| Stabilité sur une longue session | 42,74 Mo après 5000 navigations, nœuds DOM et écouteurs constants | mesuré |
+| Total onglet (headless) + serveur | 100 à 101 Mo pendant les parcours | mesuré, hors Docker |
 | Comparaison avec la limite de 300 Mo | environ un tiers de la limite | mesuré, Chrome headless |
 
 Remarques :
@@ -233,6 +234,44 @@ Correction : une **échelle typographique stricte** (8 tailles en variables CSS)
 
 **Bilan honnête :** la refonte coûte environ +2 à +3 Mo à l'onglet sur une longue session (et environ +7 Mo au premier affichage de l'accueil, page plus riche), contre +14 Mo dans sa première version. L'onglet reste sous l'objectif de 50 Mo, et le total onglet + serveur reste sous 105 Mo, soit environ un tiers de la limite de 300 Mo.
 Croissance du tas JS : +149 Ko après 1500 navigations, +199 Ko après 5000. Les 3500 dernières navigations n'ajoutent que 50 Ko (environ 14 octets par navigation) : la croissance ralentit nettement. D'après la différence d'instantanés, il s'agit du code compilé par le JIT et des entrées d'historique de navigation (plafonnées par Chrome à 50). Nous ne pouvons pas affirmer qu'elle est strictement plafonnée, seulement qu'elle ralentit ; sur 5000 navigations l'onglet reste à 42,74 Mo.
+
+---
+
+## 7. Le musée (sujet national) : ce qu'il coûte et comment il reste léger
+
+Sujet : « le musée des réussites de l'Humanité » de 2006 à 2046 (`docs/defis/sujet-national-musee.md`). 6 salles, 37 œuvres (26 réussites réelles de 2006 à 2026, 11 souvenirs du futur imaginés de 2027 à 2046), 5 visites guidées dont une exposition éphémère.
+
+### Techniques
+
+| Technique | Où | Pourquoi |
+|---|---|---|
+| Une source unique, découpée au build | `content/musee.mjs` → `scripts/build-data.mjs` | Un petit index (salles, résumés, visites) et un fichier par salle. Une page ne télécharge que ce qu'elle affiche. Vérifié par `check-ui.mjs` : un cartel télécharge **un seul** fichier de salle. |
+| Cache LRU borné des données | `src/js/lib/musee-data.js` | 8 réponses au plus, 10 minutes : passer d'une salle à l'autre est instantané sans que le cache grandisse. |
+| Collection paginée par 12 | `src/js/pages/collection.js` + `paginated-list.js` | Jamais plus de 12 cartes dans le DOM ; la recherche filtre l'index déjà en mémoire, sans nouvelle requête. |
+| Visite guidée : une œuvre à la fois | `src/js/pages/visite.js` | Le texte complet de l'étape est chargé depuis le fichier de sa salle (mis en cache). L'audioguide de l'étape s'arrête dès qu'on change d'étape (AbortController par étape). |
+| Audioguide sans fichier audio | `src/js/lib/audioguide.js` | Synthèse vocale du navigateur : aucun MP3 à télécharger ni à décoder. Lecture uniquement sur demande, coupée en quittant la page. |
+| Pictogrammes en SVG inline, aucune image | `src/js/lib/icons.js` | Pas d'image matricielle décodée en mémoire, pas de question de licence. |
+| Contenu validé par des tests | `test/musee.test.mjs` | Années, identifiants, références des visites, et règle d'honnêteté : une œuvre imaginée est datée après 2026 et ne cite aucune personne réelle. |
+
+### Tailles transférées (Brotli)
+
+| Fichier | Taille |
+|---|---|
+| `data/musee/index.json` (toutes les salles, 37 résumés, 5 visites) | 2,83 Ko |
+| Un fichier de salle | 1,06 à 1,21 Ko |
+| Chargement initial (HTML + app.js + CSS + favicon) | 10,29 Ko (7,58 Ko avant le musée : la feuille de style unique porte les styles du musée) |
+
+### Mémoire du musée complet
+
+| Mesure | Refonte, avant le musée (5 routes) | Musée complet (11 routes) |
+|---|---|---|
+| Onglet après le premier tour de toutes les pages | 35,6 à 35,9 Mo | 45,1 à 45,3 Mo |
+| Onglet après N navigations | 40,78 Mo (1500) ; 42,74 Mo (5000) | 47,25 Mo (110) ; 46,36 Mo (1100) |
+| Nœuds DOM vivants | 454, constants | 657, constants |
+| Écouteurs JS | 4, constants | 5, constants |
+| Croissance du tas JS | +149 Ko (1500 navigations) | +178 Ko (110) ; +243 Ko (1100) |
+
+Lecture honnête : le musée ajoute environ 5 Mo à l'onglet. Il reste sous l'objectif de 50 Mo, mais avec moins de marge (pire valeur mesurée : 47,25 Mo, Chrome headless). La croissance du tas ralentit (+65 Ko sur les 990 dernières navigations) ; elle comprend le cache borné des données (index + 6 salles analysés). Le chiffre officiel d'un Chrome fenêtré reste à relever.
 
 ---
 

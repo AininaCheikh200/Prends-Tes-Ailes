@@ -13,15 +13,47 @@
 // Skipped entirely with prefers-reduced-motion or in browsers without the API.
 import { logNavigation } from './lib/nav-log.js';
 
-const routes = {
-  '/': () => import('./pages/home.js'),
-  '/memoire': () => import('./pages/memoire.js'),
-  '/mentions-legales': () => import('./pages/mentions-legales.js'),
-  '/confidentialite': () => import('./pages/confidentialite.js'),
-};
-const notFound = () => import('./pages/not-found.js');
+// [pattern, loader, menu section]. ":name" segments become params passed to mount().
+const routes = [
+  ['/', () => import('./pages/musee.js'), '/'],
+  ['/salle/:id', () => import('./pages/salle.js'), '/'],
+  ['/collection', () => import('./pages/collection.js'), '/collection'],
+  ['/oeuvre/:id', () => import('./pages/oeuvre.js'), '/collection'],
+  ['/visites', () => import('./pages/visites.js'), '/visites'],
+  ['/visite/:id', () => import('./pages/visite.js'), '/visites'],
+  ['/coulisses', () => import('./pages/coulisses.js'), '/coulisses'],
+  ['/memoire', () => import('./pages/memoire.js'), '/coulisses'],
+  ['/mentions-legales', () => import('./pages/mentions-legales.js'), null],
+  ['/confidentialite', () => import('./pages/confidentialite.js'), null],
+].map(([pattern, load, section]) => ({ pattern, parts: pattern.split('/'), load, section }));
+const notFound = { pattern: '*', load: () => import('./pages/not-found.js'), section: null };
+
+function match(path) {
+  const parts = path.split('/');
+  for (const r of routes) {
+    if (r.parts.length !== parts.length) continue;
+    const params = {};
+    if (
+      r.parts.every((p, i) => {
+        if (p.startsWith(':')) {
+          try {
+            params[p.slice(1)] = decodeURIComponent(parts[i]);
+          } catch {
+            return false;
+          }
+          return parts[i] !== '';
+        }
+        return p === parts[i];
+      })
+    )
+      return { route: r, params };
+  }
+  return { route: notFound, params: {} };
+}
 
 const root = document.getElementById('app');
+const header = document.querySelector('.site-header');
+const menuButton = header.querySelector('.menu-toggle');
 const progress = document.querySelector('.route-progress');
 const navLinks = [...document.querySelectorAll('.site-header .nav a')];
 const ink = document.createElement('span');
@@ -46,10 +78,15 @@ function teardown() {
   current = null;
 }
 
-function updateNav(path) {
+function setMenu(open) {
+  header.classList.toggle('is-open', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+}
+
+function updateNav(section) {
   let active = null;
   for (const a of navLinks) {
-    if (a.getAttribute('href') === path) {
+    if (a.getAttribute('href') === section) {
       a.setAttribute('aria-current', 'page');
       active = a;
     } else a.removeAttribute('aria-current');
@@ -75,15 +112,17 @@ const failedPage = {
 async function render(path, { hash = '', focus = true, animate = true, initial = false } = {}) {
   const id = ++navId;
   requestedPath = path;
+  setMenu(false);
   const t0 = performance.now();
-  const key = routes[path] ? path : '*';
+  const { route, params } = match(path);
+  const key = route.pattern;
   const firstLoad = !loaded.has(key);
 
   // The loading bar only appears if the module is slow to arrive, so fast navigations never flash.
   const slow = setTimeout(() => progress.classList.add('is-loading'), 150);
   let mod;
   try {
-    mod = await (routes[path] ?? notFound)();
+    mod = await route.load();
     loaded.add(key);
   } catch (err) {
     console.error(err);
@@ -103,7 +142,7 @@ async function render(path, { hash = '', focus = true, animate = true, initial =
     root.replaceChildren();
     let cleanup;
     try {
-      cleanup = await mod.default(root, { signal: ctrl.signal, initial });
+      cleanup = await mod.default(root, { signal: ctrl.signal, initial, params });
     } catch (err) {
       if (!ctrl.signal.aborted) console.error(err);
     }
@@ -115,8 +154,11 @@ async function render(path, { hash = '', focus = true, animate = true, initial =
       return;
     }
     current = { ctrl, cleanup };
-    document.title = mod.title ? `${mod.title} · NightShift` : "NightShift · La Nuit de l'Info 2026";
-    updateNav(path);
+    // A page may set a more precise title itself (room or exhibit name) through document.title.
+    const pageTitle = typeof mod.title === 'function' ? mod.title(params) : mod.title;
+    if (pageTitle !== undefined)
+      document.title = pageTitle ? `${pageTitle} · NightShift` : 'Le musée du futur · NightShift';
+    updateNav(route.section);
     target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
     if (target) target.scrollIntoView({ behavior: 'instant' });
     else window.scrollTo({ top: 0, behavior: 'instant' });
@@ -141,7 +183,7 @@ async function render(path, { hash = '', focus = true, animate = true, initial =
   if (focus) (root.querySelector('h1') ?? root).focus({ preventScroll: true });
   logNavigation({
     path,
-    title: mod.title || 'Accueil',
+    title: document.title.replace(/ · NightShift$/, ''),
     firstLoad,
     loadMs,
     totalMs: performance.now() - t0,
@@ -175,6 +217,26 @@ document.addEventListener(
     e.preventDefault();
     history.pushState(null, '', path + url.hash);
     render(path, { hash: url.hash });
+  },
+  { signal: app.signal },
+);
+
+// Mobile menu: toggled by its button, closed by Escape, a click outside, or any navigation.
+menuButton.addEventListener('click', () => setMenu(!header.classList.contains('is-open')), { signal: app.signal });
+document.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key === 'Escape' && header.classList.contains('is-open')) {
+      setMenu(false);
+      menuButton.focus();
+    }
+  },
+  { signal: app.signal },
+);
+document.addEventListener(
+  'pointerdown',
+  (e) => {
+    if (header.classList.contains('is-open') && !header.contains(e.target)) setMenu(false);
   },
   { signal: app.signal },
 );

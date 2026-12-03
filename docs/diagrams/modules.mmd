@@ -6,20 +6,30 @@ flowchart LR
   end
   subgraph pages["Pages (une par route, chargée à l'ouverture)"]
     direction TB
+    pages_collection_js["pages/collection.js"]
     pages_confidentialite_js["pages/confidentialite.js"]
-    pages_home_js["pages/home.js"]
+    pages_coulisses_js["pages/coulisses.js"]
     pages_memoire_js["pages/memoire.js"]
     pages_mentions_legales_js["pages/mentions-legales.js"]
+    pages_musee_js["pages/musee.js"]
     pages_not_found_js["pages/not-found.js"]
+    pages_oeuvre_js["pages/oeuvre.js"]
+    pages_salle_js["pages/salle.js"]
+    pages_visite_js["pages/visite.js"]
+    pages_visites_js["pages/visites.js"]
   end
   subgraph lib["Bibliothèque partagée"]
     direction TB
     lib_api_js["lib/api.js"]
+    lib_audioguide_js["lib/audioguide.js"]
     lib_bounded_cache_js["lib/bounded-cache.js"]
     lib_budget_js["lib/budget.js"]
     lib_doc_js["lib/doc.js"]
     lib_icons_js["lib/icons.js"]
+    lib_musee_data_js["lib/musee-data.js"]
+    lib_musee_ui_js["lib/musee-ui.js"]
     lib_nav_log_js["lib/nav-log.js"]
+    lib_paginated_list_js["lib/paginated-list.js"]
     lib_reveal_js["lib/reveal.js"]
   end
   subgraph data["Données mesurées"]
@@ -27,25 +37,56 @@ flowchart LR
     data_mesures_js["data/mesures.js"]
   end
   app_js --> lib_nav_log_js
-  app_js -. "import()" .-> pages_home_js
+  app_js -. "import()" .-> pages_musee_js
+  app_js -. "import()" .-> pages_salle_js
+  app_js -. "import()" .-> pages_collection_js
+  app_js -. "import()" .-> pages_oeuvre_js
+  app_js -. "import()" .-> pages_visites_js
+  app_js -. "import()" .-> pages_visite_js
+  app_js -. "import()" .-> pages_coulisses_js
   app_js -. "import()" .-> pages_memoire_js
   app_js -. "import()" .-> pages_mentions_legales_js
   app_js -. "import()" .-> pages_confidentialite_js
   app_js -. "import()" .-> pages_not_found_js
   lib_api_js --> lib_bounded_cache_js
+  lib_audioguide_js --> lib_icons_js
   lib_budget_js --> data_mesures_js
   lib_budget_js --> lib_reveal_js
   lib_doc_js --> lib_icons_js
+  lib_musee_data_js --> lib_bounded_cache_js
+  lib_musee_ui_js --> lib_icons_js
+  pages_collection_js --> lib_icons_js
+  pages_collection_js --> lib_musee_data_js
+  pages_collection_js --> lib_musee_ui_js
+  pages_collection_js --> lib_paginated_list_js
   pages_confidentialite_js --> lib_doc_js
   pages_confidentialite_js --> lib_icons_js
-  pages_home_js --> lib_icons_js
-  pages_home_js --> lib_budget_js
-  pages_home_js --> lib_reveal_js
+  pages_coulisses_js --> lib_icons_js
+  pages_coulisses_js --> lib_budget_js
+  pages_coulisses_js --> lib_reveal_js
   pages_memoire_js --> lib_icons_js
   pages_memoire_js --> lib_nav_log_js
   pages_memoire_js --> lib_budget_js
   pages_memoire_js --> lib_reveal_js
   pages_memoire_js --> data_mesures_js
   pages_mentions_legales_js --> lib_doc_js
+  pages_musee_js --> lib_icons_js
+  pages_musee_js --> lib_musee_data_js
+  pages_musee_js --> lib_musee_ui_js
+  pages_musee_js --> lib_reveal_js
   pages_not_found_js --> lib_icons_js
-  %% Modules importés par aucun autre (bibliothèques prêtes pour le sujet) : lib/paginated-list.js, lib/picture.js
+  pages_oeuvre_js --> lib_icons_js
+  pages_oeuvre_js --> lib_musee_data_js
+  pages_oeuvre_js --> lib_musee_ui_js
+  pages_oeuvre_js --> lib_audioguide_js
+  pages_salle_js --> lib_icons_js
+  pages_salle_js --> lib_musee_data_js
+  pages_salle_js --> lib_musee_ui_js
+  pages_visite_js --> lib_icons_js
+  pages_visite_js --> lib_musee_data_js
+  pages_visite_js --> lib_musee_ui_js
+  pages_visite_js --> lib_audioguide_js
+  pages_visite_js --> lib_reveal_js
+  pages_visites_js --> lib_musee_data_js
+  pages_visites_js --> lib_musee_ui_js
+  %% Modules importés par aucun autre (bibliothèques prêtes pour le sujet) : lib/picture.js

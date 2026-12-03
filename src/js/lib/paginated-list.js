@@ -13,9 +13,9 @@ export function mountPaginatedList(container, { fetchPage, renderItem, pageSize 
     <ul class="list" aria-label=""></ul>
     <p class="muted" role="status" aria-live="polite"></p>
     <nav class="pager" aria-label="">
-      <button class="btn secondary" type="button" data-dir="-1">Précédent</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-dir="-1">Précédent</button>
       <span></span>
-      <button class="btn secondary" type="button" data-dir="1">Suivant</button>
+      <button class="btn btn-secondary btn-sm" type="button" data-dir="1">Suivant</button>
     </nav>`;
   const list = container.querySelector('ul');
   const status = container.querySelector('[role=status]');

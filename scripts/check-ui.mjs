@@ -7,7 +7,15 @@ import { launchChrome, sleep } from './lib/chrome.mjs';
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
 const BASE = arg('url', 'http://127.0.0.1:8080');
 const PAGES = {
-  '/': 'NightShift',
+  '/': 'Le musée des réussites',
+  '/salle/espace': 'L’espace',
+  '/oeuvre/crispr': 'Les ciseaux génétiques',
+  '/collection': 'Collection',
+  '/visites': 'Visites guidées',
+  '/visite/express': 'La visite express',
+  '/coulisses': 'Les coulisses du musée',
+  '/salle/inconnue': 'Cette salle n’existe pas',
+  '/oeuvre/inconnue': 'Cette œuvre n’est pas exposée',
   '/memoire': 'Mémoire de cet onglet',
   '/mentions-legales': 'Mentions légales',
   '/confidentialite': 'Confidentialité et cookies',
@@ -41,6 +49,16 @@ page.on('Log.entryAdded', (p) => {
   if (p.entry.level === 'error') problems.push(`log: ${p.entry.text}`);
 }); // CSP violations, 404 resources
 
+// Waits until the page heading starts with the expected text (museum pages load data first).
+async function waitH1(expected, timeout = 3000) {
+  for (let t = 0; t < timeout; t += 100) {
+    const h = await evaluate("document.querySelector('main h1')?.textContent ?? ''");
+    if (h.startsWith(expected)) return h;
+    await sleep(100);
+  }
+  return evaluate("document.querySelector('main h1')?.textContent ?? ''");
+}
+
 const setViewport = (w, h, mobile) =>
   s('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: mobile ? 2 : 1, mobile });
 
@@ -49,7 +67,8 @@ for (const [w, h, mobile] of VIEWPORTS) {
   await setViewport(w, h, mobile);
   for (const [path, title] of Object.entries(PAGES)) {
     await page.navigate(BASE + path);
-    await sleep(250);
+    await waitH1(title);
+    await sleep(150);
     const r = await evaluate(
       `({ h1: document.querySelector('main h1')?.textContent ?? '', sw: document.documentElement.scrollWidth, iw: innerWidth, small: [...document.querySelectorAll('main *')].filter(e => e.childElementCount === 0 && e.textContent.trim() && parseFloat(getComputedStyle(e).fontSize) < 12).length })`,
     );
@@ -83,21 +102,25 @@ const race = await evaluate(`(async () => {
 check('40 rafales de clics rapides : la bonne page est affichée', race === 0, `${race} échec(s)`);
 
 // 3. Navigation state: title, active link, focus on the heading.
-await evaluate('document.querySelector(\'.site-header a[href="/memoire"]\').click()');
-await sleep(600);
+await evaluate('document.querySelector(\'.site-header a[href="/collection"]\').click()');
+await waitH1('Collection');
+await sleep(300);
 const nav = await evaluate(
   "({ title: document.title, current: document.querySelector('[aria-current=page]')?.textContent, ink: document.querySelector('.nav-ink')?.parentElement?.textContent, focus: document.activeElement.tagName })",
 );
 check(
   'menu : titre, lien actif, indicateur, focus sur le h1',
-  nav.title === 'Mémoire · NightShift' &&
-    nav.current?.startsWith('Mémoire') &&
-    nav.ink === 'Mémoire' &&
+  nav.title === 'Collection · NightShift' &&
+    nav.current === 'Collection' &&
+    nav.ink === 'Collection' &&
     nav.focus === 'H1',
   JSON.stringify(nav),
 );
 
 // 4. Journal of navigations records the real history.
+await page.navigate(BASE + '/memoire');
+await waitH1('Mémoire');
+await sleep(600);
 const journal = await evaluate("document.querySelectorAll('[data-k=journal] tr').length");
 check('journal des navigations rempli (10 max)', journal > 0 && journal <= 10, `${journal} lignes`);
 
@@ -147,11 +170,127 @@ await page.navigate(BASE + '/%3Cimg%20src=x%20onerror=alert(1)%3E');
 await sleep(300);
 check("404 : HTML de l'adresse non interprété", (await evaluate("document.querySelectorAll('main img').length")) === 0);
 
-// 9. Reduced motion: no page transition, no running animation, final values shown at once.
+// 9. Museum features.
+await page.navigate(BASE + '/');
+await waitH1('Le musée');
+await sleep(400);
+const home = await evaluate(
+  "({ dots: document.querySelectorAll('.frise-dot a').length, futurs: document.querySelectorAll('.frise-dot.is-futur').length, rooms: document.querySelectorAll('.plan .room-card').length, eph: !!document.querySelector('.room-card--ephemere'), tours: document.querySelectorAll('.tour-cards .tour-card').length })",
+);
+check(
+  'accueil : frise de 37 œuvres dont 11 imaginées, 6 salles + éphémère, 3 visites',
+  home.dots === 37 && home.futurs === 11 && home.rooms === 7 && home.eph && home.tours === 3,
+  JSON.stringify(home),
+);
+
+await page.navigate(BASE + '/collection');
+await waitH1('Collection');
+await sleep(300);
+const col = async (expr) => {
+  await evaluate(expr);
+  await sleep(350);
+  return evaluate(
+    "({ count: document.querySelector('.collection-count').textContent, items: document.querySelectorAll('.list > li').length, pager: document.querySelector('.pager span')?.textContent ?? '', url: location.search })",
+  );
+};
+const c0 = await col('0');
+const c1 = await col(
+  "document.querySelector('input[name=q]').value = 'comete'; document.querySelector('input[name=q]').dispatchEvent(new Event('input', { bubbles: true }))",
+);
+const c2 = await col(
+  "document.querySelector('input[name=q]').value = ''; document.querySelector('select[name=salle]').value = 'espace'; document.querySelector('select[name=salle]').dispatchEvent(new Event('input', { bubbles: true }))",
+);
+const c3 = await col(
+  "document.querySelector('select[name=salle]').value = ''; document.querySelector('input[name=type][value=futur]').click()",
+);
+check('collection : 12 par page sur 4 pages', c0.items === 12 && c0.pager === 'Page 1 sur 4', JSON.stringify(c0));
+check(
+  'collection : recherche sans accents (« comete »)',
+  c1.items === 1 && c1.url.includes('q=comete'),
+  JSON.stringify(c1),
+);
+check(
+  'collection : filtre par salle et filtre « imaginées »',
+  c2.items === 7 && c3.items === 11,
+  `${c2.items} / ${c3.items}`,
+);
+
+await page.navigate(BASE + '/visite/express');
+await waitH1('La visite express');
+await sleep(300);
+const key = async (k) => {
+  await s('Input.dispatchKeyEvent', {
+    type: 'keyDown',
+    key: k,
+    code: k,
+    windowsVirtualKeyCode: k === 'ArrowRight' ? 39 : 37,
+  });
+  await s('Input.dispatchKeyEvent', {
+    type: 'keyUp',
+    key: k,
+    code: k,
+    windowsVirtualKeyCode: k === 'ArrowRight' ? 39 : 37,
+  });
+  await sleep(350);
+  return evaluate(
+    "({ count: document.querySelector('.tour-count').textContent, h2: document.querySelector('.tour-stage h2')?.textContent, url: location.search })",
+  );
+};
+await key('ArrowRight');
+const t2 = await key('ArrowRight');
+for (let i = 0; i < 4; i++) await key('ArrowRight');
+const tEnd = await key('ArrowRight');
+check(
+  'visite : flèches du clavier, étape dans l’URL, état « visite terminée »',
+  t2.count === 'Étape 3 sur 6' && t2.url === '?etape=3' && tEnd.h2 === 'Visite terminée',
+  `${t2.count} ${t2.url} / ${tEnd.h2}`,
+);
+
+await page.navigate(BASE + '/oeuvre/philae');
+await waitH1('Se poser sur une comète');
+await sleep(300);
+const cartel = await evaluate(
+  "({ rooms: performance.getEntriesByType('resource').filter(r => r.name.includes('/data/musee/salles/')).map(r => new URL(r.name).pathname), audio: !!document.querySelector('.audioguide') || typeof speechSynthesis === 'undefined', badge: document.querySelector('.cartel .badge')?.textContent })",
+);
+check(
+  'cartel : un seul fichier de salle téléchargé, badge réel, audioguide',
+  cartel.rooms.length === 1 && cartel.badge === 'Réussite réelle' && cartel.audio,
+  JSON.stringify(cartel),
+);
+
+await setViewport(375, 812, true);
+await page.navigate(BASE + '/');
+await waitH1('Le musée');
+const m0 = await evaluate(
+  "({ expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded'), visible: getComputedStyle(document.getElementById('site-nav')).visibility })",
+);
+await evaluate("document.querySelector('.menu-toggle').click()");
+await sleep(250);
+const m1 = await evaluate(
+  "({ expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded'), visible: getComputedStyle(document.getElementById('site-nav')).visibility })",
+);
+await evaluate('document.querySelector(\'#site-nav a[href="/visites"]\').click()');
+await waitH1('Visites guidées');
+await sleep(250);
+const m2 = await evaluate(
+  "({ expanded: document.querySelector('.menu-toggle').getAttribute('aria-expanded'), path: location.pathname })",
+);
+check(
+  'menu mobile : fermé, s’ouvre, se referme après la navigation',
+  m0.visible === 'hidden' &&
+    m1.expanded === 'true' &&
+    m1.visible === 'visible' &&
+    m2.expanded === 'false' &&
+    m2.path === '/visites',
+  JSON.stringify({ m0, m1, m2 }),
+);
+await setViewport(1280, 800, false);
+
+// 10. Reduced motion: no page transition, no running animation, final values shown at once.
 await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 await page.navigate(BASE + '/memoire');
 await sleep(200);
-await evaluate('document.querySelector(\'.site-header a[href="/"]\').click()');
+await evaluate('document.querySelector(\'.site-header a[href="/coulisses"]\').click()');
 await sleep(80);
 const rm = await evaluate(
   `({ running: document.getAnimations().filter(a => a.playState === 'running').length, total: document.querySelector('.budget-total')?.textContent, flow: document.querySelector('.flow')?.classList.contains('is-visible') })`,
@@ -163,7 +302,7 @@ check(
 );
 await s('Emulation.setEmulatedMedia', { features: [] });
 
-// 10. Nothing went to the console during all of the above (CSP, exceptions, failed loads).
+// 11. Nothing went to the console during all of the above (CSP, exceptions, failed loads).
 check('aucune erreur console, exception ni violation CSP', problems.length === 0, problems.slice(0, 3).join(' | '));
 
 const failed = results.filter((r) => !r.ok).length;

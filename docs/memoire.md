@@ -242,4 +242,8 @@ Croissance du tas JS : +149 Ko après 1500 navigations, +199 Ko après 5000. Les
 |---|---|---|---|
 | esbuild 0.28.2 | développement (build) | binaire natif d'environ 10 Mo sur le disque, 0 octet envoyé au navigateur | Bundling, tree-shaking, code splitting et minification. Il n'existe pas d'équivalent natif dans Node. |
 | sharp 0.35.6 | développement (images) | 0,97 Mo décompressé + libvips natif, 0 octet envoyé au navigateur | Redimensionnement et encodage AVIF/WebP. Node n'a pas de décodeur ni d'encodeur d'images. |
+| eslint 10.16.0 | développement (qualité) | 2,97 Mo décompressé, 0 octet envoyé au navigateur | Détection d'erreurs et deux règles du projet : `matchMedia()` seulement au niveau du module (fuite mesurée, section 6) et aucun stockage navigateur (engagement de la politique de confidentialité). |
+| @eslint/js 10.0.1 | développement (qualité) | 15,7 Ko décompressé | Règles recommandées d'ESLint. |
+| globals 17.15.0 | développement (qualité) | 259 Ko décompressé | Liste des variables globales navigateur et Node pour ESLint. |
+| prettier 3.10.2 | développement (formatage) | 11,5 Mo décompressé, 0 octet envoyé au navigateur | Formatage automatique, appliqué à chaque fichier modifié par un hook de Claude Code. |
 | aucune | exécution (navigateur ou serveur) | 0 | |

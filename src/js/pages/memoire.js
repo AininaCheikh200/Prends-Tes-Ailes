@@ -114,12 +114,12 @@ export default function mount(root, { signal }) {
     const row = document.createElement('div');
     row.className = 'endurance-row';
     row.innerHTML = `<p class="endurance-label"><span></span><b></b></p>
-      <div class="bar"><span class="bar-fill"></span><span class="bar-start"></span><span class="bar-target"></span></div>`;
+      <div class="meter"><span class="meter-fill"></span><span class="meter-start"></span><span class="meter-target"></span></div>`;
     row.querySelector('span').textContent = `${nf0.format(r.navigations)} navigations · ${r.nodes[0]} → ${r.nodes[1]} nœuds`;
     row.querySelector('b').textContent = `${nf1.format(r.before)} → ${nf1.format(r.after)} Mo`;
-    row.querySelector('.bar-fill').style.width = `${(r.after / SCALE) * 100}%`;
-    row.querySelector('.bar-start').style.left = `${(r.before / SCALE) * 100}%`;
-    row.querySelector('.bar-target').style.left = `${(reference.tab.target / SCALE) * 100}%`;
+    row.querySelector('.meter-fill').style.width = `${(r.after / SCALE) * 100}%`;
+    row.querySelector('.meter-start').style.left = `${(r.before / SCALE) * 100}%`;
+    row.querySelector('.meter-target').style.left = `${(reference.tab.target / SCALE) * 100}%`;
     return row;
   }));
   revealOnce([el.endurance], signal);

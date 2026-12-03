@@ -2,7 +2,10 @@
 // then stops watching it. A single IntersectionObserver per page; it is disconnected when
 // every element has been revealed or when the page is left (signal aborted).
 // With reduced motion (or no IntersectionObserver) everything is revealed at once.
-export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// One MediaQueryList per document, created once: Chrome keeps every matchMedia() result
+// alive for the document's lifetime, so calling it on each mount was a measured leak.
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+export const reducedMotion = () => reduce.matches;
 
 export function revealOnce(elements, signal, onReveal) {
   const pending = new Set(elements);

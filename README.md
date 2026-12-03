@@ -50,6 +50,12 @@ Tests :
 npm test
 ```
 
+Vérifications de l'interface (serveur de production lancé) :
+
+```bash
+node scripts/check-ui.mjs --url=http://127.0.0.1:8080
+```
+
 ## Scripts
 
 | Commande | Rôle |
@@ -61,6 +67,7 @@ npm test
 | `npm test` | Tests unitaires et tests de sécurité du serveur (`node --test`) |
 | `npm run audit` | Audit des dépendances d'exécution |
 | `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
+| `node scripts/check-ui.mjs` | 31 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, erreurs console et CSP |
 
 ## Docker
 
@@ -105,7 +112,9 @@ src/                 site (servi tel quel en développement)
   css/main.css       design tokens et styles (polices système, thème clair et sombre)
   js/app.js          routeur, un import() dynamique par page, nettoyage par AbortController
   js/pages/*.js      une page = un module : export title + export default mount(root, { signal })
-  js/lib/            api.js (pagination + cache LRU), paginated-list.js, picture.js, bounded-cache.js
+  js/lib/            api.js (pagination + cache LRU), paginated-list.js, picture.js, bounded-cache.js,
+                     icons.js, reveal.js (révélation unique), budget.js (jauge), doc.js (pages légales), nav-log.js
+  js/data/mesures.js mesures de référence affichées sur le site (copiées de docs/memoire.md)
   img/               images générées par optimize-images (+ images.js)
 assets/              images sources
 server/              serveur statique sans dépendance + rate limiter
@@ -128,7 +137,10 @@ test/                tests node:test
    ```
 2. L'ajouter à `routes` dans `src/js/app.js`, et au menu de `src/index.html` si besoin.
 3. Données utilisateur : `textContent`, jamais `innerHTML`. Listes de plus de 50 éléments : `mountPaginatedList()`.
-4. Ajouter la route à `--routes` de `scripts/measure-memory.mjs`, relancer la mesure et mettre à jour `docs/memoire.md`.
+   Pas d'attribut `style="..."` dans le HTML (bloqué par la CSP) : passer par `el.style` ou une classe.
+   Typographie : utiliser les variables `--fs-*` / `--step-*` et les graisses 400/600/700 seulement (chaque combinaison police × graisse × taille coûte de la mémoire, voir `docs/memoire.md` section 6).
+   `matchMedia()` : une seule fois par module, jamais dans `mount()` (fuite mesurée).
+4. Ajouter la route à `--routes` de `scripts/measure-memory.mjs` et à `PAGES` dans `scripts/check-ui.mjs`, relancer les deux, puis mettre à jour `docs/memoire.md` et `src/js/data/mesures.js`.
 
 ## Sécurité
 

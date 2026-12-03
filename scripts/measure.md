@@ -41,6 +41,12 @@ node scripts/measure-memory.mjs --url=http://127.0.0.1:8080 --cycles=300
 Le script lance Chrome (headless par défaut, `--headed` pour une fenêtre visible), force le ramasse-miettes avant chaque relevé, puis affiche le tas JS, la mémoire mesurée par `measureUserAgentSpecificMemory`, les nœuds DOM, les écouteurs JS, l'empreinte du processus de rendu et la RSS du serveur.
 Chrome n'est pas au chemin par défaut ? Ajoutez `--chrome="/chemin/vers/chrome"`. Quand le sujet ajoute des pages, ajoutez-les au parcours avec `--routes=/,/page1,/page2`.
 
+Pour isoler le coût des animations, comparez avec la même mesure en mouvement réduit (aucune transition de page, aucune animation) :
+
+```bash
+node scripts/measure-memory.mjs --url=http://127.0.0.1:8080 --cycles=100 --reduced-motion
+```
+
 Lecture : entre « après 1 cycle » et « après N cycles », les **nœuds DOM** et les **écouteurs** doivent être identiques, et le tas JS ne doit varier que de quelques dizaines de Ko. Une croissance proportionnelle à N est une fuite.
 
 ## 2. Gestionnaire de tâches de Chrome : chiffre officiel de l'onglet
@@ -113,6 +119,14 @@ Arrêt :
 docker compose down
 ```
 
-## 8. Taille des fichiers envoyés
+## 8. Vérifications de l'interface
+
+```bash
+node scripts/check-ui.mjs --url=http://127.0.0.1:8080
+```
+
+31 vérifications dans un vrai Chrome headless : chaque page à 375, 768, 1280 et 1920 px (titre affiché, aucun débordement horizontal, aucun texte de moins de 12 px), 40 rafales de clics rapides, état du menu et du focus, journal des navigations, bouton Mesurer, sommaire mobile, lien d'évitement au clavier, HTML injecté dans l'adresse, mouvement réduit, et aucune erreur console ni violation CSP. Code de sortie 1 si une vérification échoue.
+
+## 9. Taille des fichiers envoyés
 
 `npm run build` affiche la taille brute, gzip et Brotli de chaque fichier, ainsi que le poids du chargement initial. Le détail est enregistré dans `docs/build-sizes.json`.

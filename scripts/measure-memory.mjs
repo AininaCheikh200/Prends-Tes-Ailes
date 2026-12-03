@@ -4,7 +4,7 @@
 //   npm run build && npm start            # in another terminal
 //   node scripts/measure-memory.mjs --url=http://127.0.0.1:8080 --cycles=10
 //
-// Options: --url  --cycles=10  --headed  --chrome=/path/to/chrome (or CHROME env)
+// Options: --url  --cycles=10  --headed  --reduced-motion  --chrome=/path/to/chrome (or CHROME env)
 //          --routes=/,/memoire,...  --port=8080 (to read the server RSS)
 //
 // What it reports (all after forced garbage collection):
@@ -26,6 +26,7 @@ const CYCLES = Number(arg('cycles', 10));
 const ROUTES = arg('routes', '/memoire,/mentions-legales,/confidentialite,/page-inexistante,/').split(',');
 const PORT = arg('port', new URL(URL_).port || '80');
 const HEADED = process.argv.includes('--headed');
+const REDUCED = process.argv.includes('--reduced-motion');
 
 const MB = (b) => (b / 1048576).toFixed(2);
 
@@ -35,6 +36,7 @@ const page = await browser.newPage();
 const { s, evaluate } = page;
 await s('Performance.enable');
 await s('HeapProfiler.enable');
+if (REDUCED) await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 await page.navigate(URL_);
 await sleep(1500);
 
@@ -100,7 +102,7 @@ for (let i = 0; i < CYCLES; i++) await cycle();
 results.push(await snapshot(`après ${CYCLES} cycles de plus`));
 const seconds = ((Date.now() - t0) / 1000).toFixed(1);
 
-console.log(`\nURL : ${URL_}   Chrome : ${HEADED ? 'fenêtré' : 'headless'}   Parcours : ${ROUTES.join(' -> ')}`);
+console.log(`\nURL : ${URL_}   Chrome : ${HEADED ? 'fenêtré' : 'headless'}${REDUCED ? ' (mouvement réduit)' : ''}   Parcours : ${ROUTES.join(' -> ')}`);
 console.log(`${CYCLES} cycles = ${CYCLES * ROUTES.length} navigations en ${seconds} s\n`);
 const cols = ['étape', 'tas JS Mo', 'page (UASM) Mo', 'nœuds DOM', 'éléments', 'écouteurs', 'onglet Mo', 'serveur RSS Mo'];
 console.log(cols.join(' | '));

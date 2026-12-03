@@ -4,6 +4,8 @@
 // - One IntersectionObserver marks the section being read; disconnected on abort.
 import { svg, chevronDown, alert } from './icons.js';
 
+const wide = matchMedia('(min-width: 60rem)'); // created once, see reveal.js
+
 export function mountDoc(root, { signal, eyebrow, title, lead, updated, summary = '', body }) {
   root.innerHTML = `
     <header class="wrap page-head">
@@ -48,7 +50,6 @@ export function mountDoc(root, { signal, eyebrow, title, lead, updated, summary 
   }
 
   // Open on desktop (sidebar), collapsed on small screens; follows viewport changes.
-  const wide = matchMedia('(min-width: 60rem)');
   toc.open = wide.matches;
   wide.addEventListener('change', () => { toc.open = wide.matches; }, { signal });
   list.addEventListener('click', (e) => { if (e.target.closest('a') && !wide.matches) toc.open = false; }, { signal });

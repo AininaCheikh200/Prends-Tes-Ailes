@@ -145,23 +145,94 @@ Interprétation : les nœuds DOM et les écouteurs ne bougent pas. Le tas JS ne 
 
 ## 5. Résultats mémoire finaux
 
+Valeurs du 3 décembre 2026, après la refonte de l'interface (section 6). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
+
 | Mesure | Valeur | Statut |
 |---|---|---|
 | Empreinte de l'onglet, Gestionnaire de tâches de Chrome, Chrome fenêtré | à mesurer | **non mesuré** (chiffre officiel à relever à la main, voir `scripts/measure.md`) |
-| Empreinte du processus de l'onglet, Chrome headless, après 1500 navigations | 38,45 Mo | mesuré (`footprint` macOS) |
-| Mémoire JS + DOM de la page (`measureUserAgentSpecificMemory`) | 0,47 à 0,56 Mo | mesuré |
-| Tas JS utilisé | 0,50 à 0,60 Mo | mesuré |
-| Éléments dans le document | 53 (accueil) | mesuré |
-| Nœuds DOM vivants (Performance.getMetrics) | 127 | mesuré |
-| RSS du serveur, Node 26 `--lite-mode`, macOS, sans Docker | 53 Mo au repos ; 57 Mo après 9000 requêtes | mesuré |
+| Empreinte du processus de l'onglet, Chrome headless, après 1500 navigations | 40,78 Mo | mesuré (`footprint` macOS) |
+| Empreinte au premier chargement de l'accueil | 34,1 à 34,5 Mo | mesuré |
+| Mémoire JS + DOM de la page (`measureUserAgentSpecificMemory`) | 0,56 Mo au chargement, 0,89 Mo après 1500 navigations | mesuré |
+| Tas JS utilisé | 0,54 à 0,84 Mo | mesuré |
+| Éléments dans le document | 202 (accueil) | mesuré |
+| Nœuds DOM vivants (Performance.getMetrics) | 454, constant | mesuré |
+| RSS du serveur, Node 26 `--lite-mode`, macOS, sans Docker | 53 Mo au repos ; 57 à 62 Mo après 9000 requêtes | mesuré |
 | Mémoire du conteneur (`docker stats`) | à mesurer | **non mesuré** (Docker n'était pas lancé sur la machine de développement) |
-| Total onglet (headless) + serveur | 87 à 98 Mo selon les exécutions | mesuré, hors Docker |
-| Stabilité sur une longue session | stable sur 1500 navigations | mesuré |
+| Total onglet (headless) + serveur | 94 à 95 Mo pendant les parcours | mesuré, hors Docker |
+| Stabilité sur une longue session | 42,74 Mo après 5000 navigations, nœuds DOM et écouteurs constants | mesuré |
 | Comparaison avec la limite de 300 Mo | environ un tiers de la limite | mesuré, Chrome headless |
 
 Remarques :
 - Chrome fenêtré utilise en général plus de mémoire que headless (compositing GPU, interface). Le chiffre officiel doit venir du Gestionnaire de tâches d'un Chrome fenêtré.
 - Sous Linux (Docker), la RSS de Node est en général plus faible que sous macOS. Mesurer avec `docker stats` avant la remise.
+
+---
+
+## 6. Refonte de l'interface (3 décembre 2026) : coût mémoire mesuré et maîtrisé
+
+La refonte visuelle (système de design, transitions, jauge de budget, schéma animé, journal des navigations, mise en page des pages légales) a été mesurée **avant / après** dans les mêmes conditions que la section 3 (Chrome 158 headless, 1280×800, mêmes parcours).
+Aucune dépendance n'a été ajoutée.
+
+### Techniques d'animation légères
+
+| Technique | Où | Pourquoi elle reste légère |
+|---|---|---|
+| View Transitions API native pour les changements de page | `src/js/app.js` | Aucune bibliothèque. Seul l'instantané de la fenêtre visible est animé, pas celui de la page entière. Désactivée en mouvement réduit, si l'onglet est masqué ou si le navigateur ne la connaît pas. |
+| Garde de 400 ms sur la transition | `app.js` | Sans images rendues (fenêtre masquée), le remplacement de page attendait indéfiniment. `skipTransition()` force l'affichage : la navigation ne dépend jamais de l'animation. Bug trouvé par `scripts/check-ui.mjs`. |
+| Un seul élément indicateur de menu, déplacé d'un lien à l'autre | `app.js`, `.nav-ink` | La transition interpole sa position : aucun calcul de mise en page en JavaScript. |
+| Animations CSS uniquement sur `transform` et `opacity` | `main.css` | Exécutées par le compositeur, sans recalcul de mise en page. |
+| Animations à usage unique, aucune boucle permanente | intro de l'accueil, jauge, schéma, barres d'endurance | Chaque animation a une fin. `animation-fill-mode: backwards` (au lieu de `both`) : une fois terminées, les animations sont libérées. Vérifié : `document.getAnimations().length === 0` après l'intro. |
+| Un seul `IntersectionObserver` par page, déconnecté dès que tout est révélé ou quand on quitte la page | `src/js/lib/reveal.js` | Pas d'écouteur de défilement, pas d'observateur qui survit à sa page. |
+| Compteur animé uniquement sur des valeurs mesurées, `requestAnimationFrame` annulé à la sortie | `countUp()` dans `reveal.js` | Arrêt garanti (900 ms ou abandon de la page). |
+| Pulsation de l'indicateur « en direct » via Web Animations API, une par actualisation | `memoire.js` | L'animation est libérée par le navigateur quand elle se termine. L'actualisation s'arrête quand l'onglet est masqué. |
+| `prefers-reduced-motion` | CSS + `reveal.js` + `app.js` | Aucune transition de page, toutes les durées à 0, valeurs finales affichées immédiatement. Vérifié par `check-ui.mjs`. |
+| Journal des navigations en tampon circulaire de 10 entrées | `src/js/lib/nav-log.js` | Ne peut pas grandir pendant une longue session. |
+| Icônes SVG en exports nommés | `src/js/lib/icons.js` | Chaque page n'embarque que ses icônes (tree-shaking). |
+
+### Deux problèmes mémoire introduits par la refonte, trouvés par la mesure et corrigés
+
+**1. Fuite : `matchMedia()` appelé à chaque montage de page.**
+Différence d'instantanés du tas (CDP `HeapProfiler`) après 200 cycles : **600 objets `MediaQuery` / `MediaQuerySet` / `MediaQueryFeatureExpNode` retenus**, 3 par cycle. Chrome garde chaque `MediaQueryList` créée pendant toute la vie du document.
+Correction : une seule `MediaQueryList` par module (`reveal.js`, `doc.js`, `app.js`). Après correction, ces objets n'apparaissent plus dans la différence.
+
+**2. Coût : trop de combinaisons police × graisse × taille.**
+Après la première version de la refonte, l'onglet montait à 52 Mo après 500 navigations (au-dessus de l'objectif de 50 Mo). Recherche par élimination (une feuille de style désactivant une seule propriété, footprint mesuré deux fois par variante) :
+
+| Variante de la page d'accueil (premier chargement) | Empreinte de l'onglet |
+|---|---|
+| Première version de la refonte | 41,0 Mo |
+| Sans ombre, sans dégradé, en-tête non collant, sans animation (tout ensemble) | 40,0 Mo |
+| `content-visibility: auto` sur les sections | 38,6 Mo (variante mesurée sur la version suivante, qui était à 38,8 Mo : aucun effet) |
+| Une seule graisse partout | 35,0 Mo |
+| Trois tailles de police seulement | 32,0 à 34,9 Mo |
+
+Les effets visuels ne coûtaient presque rien. Ce qui coûtait, c'était le **nombre de combinaisons famille × graisse × taille** : chacune a son cache de glyphes, et sous macOS chaque graisse de la police système variable est une instance de police distincte.
+Correction : une **échelle typographique stricte** (8 tailles en variables CSS) et un **budget de graisses** (sans 400/600/700, mono 400/600). Combinaisons réellement affichées sur tout le site : 29 → 15.
+
+| Page (premier chargement, 2 mesures) | Avant la refonte | Refonte, version 1 | Refonte finale |
+|---|---|---|---|
+| Accueil | 27,0 / 27,1 Mo | 40,5 / 40,9 Mo | 34,1 / 34,5 Mo |
+| Mémoire | 29,7 / 30,0 Mo | 38,3 / 38,9 Mo | 32,6 / 33,0 Mo |
+| Mentions légales | 26,5 / 26,9 Mo | 27,8 / 27,5 Mo | 26,9 / 27,2 Mo |
+
+### Avant / après, parcours complet (`scripts/measure-memory.mjs`)
+
+| Mesure | Avant la refonte | Refonte, version 1 | Refonte finale |
+|---|---|---|---|
+| Onglet après 50 navigations | 34,14 Mo | 50,89 Mo | 40,63 Mo |
+| Onglet après 500 navigations | 38,91 Mo (37,83 Mo à la 2e exécution) | 51,75 Mo | 41,86 Mo |
+| Onglet après 1500 navigations | 38,45 Mo (mesure du 2 décembre) | 52,17 Mo | 40,78 Mo |
+| Onglet après 5000 navigations | non mesuré | non mesuré | 42,74 Mo (tas JS +199 Ko, nœuds et écouteurs constants) |
+| Nœuds DOM vivants | 127 (constant) | 454 (constant) | 454 (constant) |
+| Écouteurs JS | 2 (constant) | 4 (constant) | 4 (constant) |
+| Tas JS, croissance sur 1500 navigations | +31,5 Ko | +155,2 Ko | +149,4 Ko |
+| Chargement initial transféré (HTML + JS + CSS, Brotli) | 3,06 Ko | 7,60 Ko | 7,58 Ko |
+| JS de tout le site (Brotli) | 4,3 Ko | — | 11,6 Ko |
+| CSS (Brotli) | 1,4 Ko | 5,1 Ko | 5,0 Ko |
+| Serveur, RSS après 9000 requêtes | 57 Mo (2 décembre) | — | 57 à 62 Mo (3 exécutions) |
+
+**Bilan honnête :** la refonte coûte environ +2 à +3 Mo à l'onglet sur une longue session (et environ +7 Mo au premier affichage de l'accueil, page plus riche), contre +14 Mo dans sa première version. L'onglet reste sous l'objectif de 50 Mo, et le total onglet + serveur reste sous 105 Mo, soit environ un tiers de la limite de 300 Mo.
+Croissance du tas JS : +149 Ko après 1500 navigations, +199 Ko après 5000. Les 3500 dernières navigations n'ajoutent que 50 Ko (environ 14 octets par navigation) : la croissance ralentit nettement. D'après la différence d'instantanés, il s'agit du code compilé par le JIT et des entrées d'historique de navigation (plafonnées par Chrome à 50). Nous ne pouvons pas affirmer qu'elle est strictement plafonnée, seulement qu'elle ralentit ; sur 5000 navigations l'onglet reste à 42,74 Mo.
 
 ---
 

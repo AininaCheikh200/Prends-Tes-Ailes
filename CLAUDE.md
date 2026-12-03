@@ -38,6 +38,15 @@ Every change is judged against that budget. Full details: `README.md`, `docs/mem
 - New route: add to `routes` in `src/js/app.js`, `--routes` in `scripts/measure-memory.mjs`, `PAGES` in
   `scripts/check-ui.mjs`; re-measure, then update `docs/memoire.md` and `src/js/data/mesures.js`.
 
+## Git workflow (user's rule: branches only, main after the user accepts)
+- Remote: `origin` = github.com/AininaCheikh200/Prends-Tes-Ailes (public). `main` is the accepted version.
+- Every change starts on a new branch from up-to-date `main`: `git switch main && git pull && git switch -c <type>/<topic>`
+  (`feat/`, `fix/`, `docs/`, `chore/`). Commit and push only that branch (`git push -u origin <branch>`).
+- Open a pull request with `gh pr create`, show the user what changed, and wait for their explicit yes.
+- Only after that yes: merge the PR (`gh pr merge`), then `git switch main && git pull`.
+- `.claude/hooks/guard-main.mjs` turns any commit/merge/rebase/reset on main, any push to main and `gh pr merge`
+  into a permission prompt that only the user can accept. Never work around it.
+
 ## Don't touch without asking
 - `server/server.mjs` security headers / CSP, `server/rate-limit.mjs`
 - Memory flags in `package.json` `start` and `.claude/launch.json` (`--max-old-space-size=48 --lite-mode`)

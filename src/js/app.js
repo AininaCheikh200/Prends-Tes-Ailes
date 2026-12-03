@@ -2,11 +2,16 @@
 //
 // Memory contract for every page module (src/js/pages/*.js):
 //   export const title = 'Page title';
-//   export default function mount(root, { signal }) { ...; return optionalCleanup }
+//   export default function mount(root, { signal, initial }) { ...; return optionalCleanup }
 // - The module is fetched with a dynamic import() only when its route is opened.
 // - `signal` is aborted when the user leaves the page: every listener a page adds
 //   must pass { signal }, and timers/observers must stop on signal 'abort'.
 // - The router empties <main> on navigation, so only one page is ever in the DOM.
+//
+// Motion: page changes use the native View Transitions API (no library): the old view
+// fades out, the new one fades in, and the menu indicator slides to the new link.
+// Skipped entirely with prefers-reduced-motion or in browsers without the API.
+import { logNavigation } from './lib/nav-log.js';
 
 const routes = {
   '/': () => import('./pages/home.js'),
@@ -17,9 +22,18 @@ const routes = {
 const notFound = () => import('./pages/not-found.js');
 
 const root = document.getElementById('app');
-const app = new AbortController(); // app-lifetime listeners, kept for symmetry and teardown in tests
+const progress = document.querySelector('.route-progress');
+const navLinks = [...document.querySelectorAll('.site-header .nav a')];
+const ink = document.createElement('span');
+ink.className = 'nav-ink';
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const app = new AbortController(); // app-lifetime listeners
+const loaded = new Set(); // route keys whose module is already in the module map (max = number of routes)
 let current = null; // { ctrl, cleanup } of the mounted page, nothing else is retained
+let requestedPath = null; // target of the latest navigation, set as soon as it starts
 let navId = 0;
+
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
 function teardown() {
   if (!current) return;
@@ -28,35 +42,98 @@ function teardown() {
   current = null;
 }
 
-async function render(path, { focus = true } = {}) {
+function updateNav(path) {
+  let active = null;
+  for (const a of navLinks) {
+    if (a.getAttribute('href') === path) { a.setAttribute('aria-current', 'page'); active = a; }
+    else a.removeAttribute('aria-current');
+  }
+  if (active) active.append(ink); else ink.remove();
+}
+
+// Shown when a page module cannot be downloaded (offline, deploy in progress...).
+const failedPage = {
+  title: 'Chargement impossible',
+  default(el, { signal }) {
+    el.innerHTML = `<div class="wrap lost"><div class="lost-copy">
+      <p class="lost-code">ERREUR DE CHARGEMENT</p>
+      <h1 tabindex="-1">Cette page n'a pas pu être chargée</h1>
+      <p class="lead">Le fichier de la page n'est pas arrivé jusqu'à votre navigateur. Vérifiez votre connexion, puis réessayez.</p>
+      <button class="btn btn-primary" type="button">Réessayer</button>
+    </div></div>`;
+    el.querySelector('button').addEventListener('click', () => location.reload(), { signal });
+  },
+};
+
+async function render(path, { hash = '', focus = true, animate = true, initial = false } = {}) {
   const id = ++navId;
-  teardown();
+  requestedPath = path;
+  const t0 = performance.now();
+  const key = routes[path] ? path : '*';
+  const firstLoad = !loaded.has(key);
+
+  // The loading bar only appears if the module is slow to arrive, so fast navigations never flash.
+  const slow = setTimeout(() => progress.classList.add('is-loading'), 150);
   let mod;
   try {
     mod = await (routes[path] ?? notFound)();
+    loaded.add(key);
   } catch (err) {
     console.error(err);
-    mod = { title: 'Erreur', default: (el) => { el.innerHTML = '<h1 tabindex="-1">Page indisponible</h1><p>Le chargement a échoué. Vérifiez votre connexion puis rechargez la page.</p>'; } };
+    mod = failedPage;
+  } finally {
+    clearTimeout(slow);
+    progress.classList.remove('is-loading');
   }
   if (id !== navId) return; // a newer navigation started while this module loaded
+  const loadMs = performance.now() - t0;
 
-  const ctrl = new AbortController();
-  root.replaceChildren();
-  let cleanup;
-  try {
-    cleanup = await mod.default(root, { signal: ctrl.signal });
-  } catch (err) {
-    if (!ctrl.signal.aborted) console.error(err);
-  }
-  if (id !== navId) { ctrl.abort(); try { cleanup?.(); } catch {} return; }
-  current = { ctrl, cleanup };
+  let target = null;
+  const swap = async () => {
+    if (id !== navId) return;
+    teardown();
+    const ctrl = new AbortController();
+    root.replaceChildren();
+    let cleanup;
+    try {
+      cleanup = await mod.default(root, { signal: ctrl.signal, initial });
+    } catch (err) {
+      if (!ctrl.signal.aborted) console.error(err);
+    }
+    if (id !== navId) { ctrl.abort(); try { cleanup?.(); } catch {} return; }
+    current = { ctrl, cleanup };
+    document.title = mod.title ? `${mod.title} · NightShift` : 'NightShift · La Nuit de l\'Info 2026';
+    updateNav(path);
+    target = hash ? document.getElementById(decodeURIComponent(hash.slice(1))) : null;
+    if (target) target.scrollIntoView({ behavior: 'instant' });
+    else window.scrollTo({ top: 0, behavior: 'instant' });
+  };
 
-  document.title = mod.title ? `${mod.title} · NightShift` : 'NightShift · La Nuit de l\'Info 2026';
-  for (const a of document.querySelectorAll('.site-header .nav a')) {
-    if (a.getAttribute('href') === path) a.setAttribute('aria-current', 'page');
-    else a.removeAttribute('aria-current');
+  const motion = animate && !reduceMotion.matches && !document.hidden && 'startViewTransition' in document;
+  if (motion) {
+    const vt = document.startViewTransition(swap);
+    vt.ready.catch(() => {});
+    vt.finished.catch(() => {});
+    // The swap runs on the next rendered frame. If the window produces no frames (occluded,
+    // minimised but still "visible"), skipping the transition runs the swap right away:
+    // navigation never depends on animation.
+    const guard = setTimeout(() => vt.skipTransition(), 400);
+    await vt.updateCallbackDone.catch(() => {});
+    clearTimeout(guard);
+  } else {
+    await swap();
   }
+  if (id !== navId) return;
+
   if (focus) (root.querySelector('h1') ?? root).focus({ preventScroll: true });
+  logNavigation({
+    path,
+    title: mod.title || 'Accueil',
+    firstLoad,
+    loadMs,
+    totalMs: performance.now() - t0,
+    elements: document.getElementsByTagName('*').length,
+  });
 }
 
 function normalise(pathname) {
@@ -70,14 +147,25 @@ document.addEventListener('click', (e) => {
   if (!a || a.target || a.hasAttribute('download')) return;
   const url = new URL(a.href, location.href);
   if (url.origin !== location.origin || /\.[a-z0-9]+$/i.test(url.pathname)) return;
-  if (url.hash && url.pathname === location.pathname) return; // in-page anchor (skip link)
-  e.preventDefault();
   const path = normalise(url.pathname);
-  if (path !== location.pathname) history.pushState(null, '', path);
-  window.scrollTo(0, 0);
-  render(path);
+  // Compare with the latest *requested* page, not the one on screen: while a navigation is
+  // in flight, a click on the page still displayed must start a new navigation.
+  if (path === requestedPath) {
+    if (url.hash) return; // in-page anchor: native scroll (smooth unless reduced motion)
+    e.preventDefault(); // link to the current page: back to the top instead of re-rendering
+    window.scrollTo({ top: 0 });
+    root.querySelector('h1')?.focus({ preventScroll: true });
+    return;
+  }
+  e.preventDefault();
+  history.pushState(null, '', path + url.hash);
+  render(path, { hash: url.hash });
 }, { signal: app.signal });
 
-window.addEventListener('popstate', () => render(normalise(location.pathname)), { signal: app.signal });
+window.addEventListener('popstate', () => {
+  const path = normalise(location.pathname);
+  if (path === requestedPath) return; // only the #fragment changed
+  render(path, { hash: location.hash });
+}, { signal: app.signal });
 
-render(normalise(location.pathname), { focus: false });
+render(normalise(location.pathname), { hash: location.hash, focus: false, animate: false, initial: true });

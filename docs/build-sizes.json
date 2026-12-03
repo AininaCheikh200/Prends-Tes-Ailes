@@ -1,10 +1,10 @@
 {
   "files": [
     {
-      "file": "css/main-PNFDHRL7.css",
-      "raw": 4516,
-      "gz": 1674,
-      "br": 1443
+      "file": "css/main-HMO6BY4D.css",
+      "raw": 24166,
+      "gz": 5835,
+      "br": 5198
     },
     {
       "file": "favicon.svg",
@@ -20,45 +20,69 @@
     },
     {
       "file": "index.html",
-      "raw": 1647,
-      "gz": 823,
-      "br": 634
+      "raw": 2803,
+      "gz": 1084,
+      "br": 850
     },
     {
-      "file": "js/app-QML6IKY6.js",
-      "raw": 1926,
-      "gz": 1029,
-      "br": 883
+      "file": "js/app-E77GVAP2.js",
+      "raw": 3660,
+      "gz": 1802,
+      "br": 1555
     },
     {
-      "file": "js/chunks/confidentialite-6STLQEDN.js",
-      "raw": 1415,
-      "gz": 720,
-      "br": 641
+      "file": "js/chunks/chunk-6WFPWDTK.js",
+      "raw": 1994,
+      "gz": 856,
+      "br": 760
     },
     {
-      "file": "js/chunks/home-RDT5JAPX.js",
-      "raw": 1312,
-      "gz": 685,
-      "br": 619
+      "file": "js/chunks/chunk-EJPZH3GR.js",
+      "raw": 3047,
+      "gz": 1407,
+      "br": 1234
     },
     {
-      "file": "js/chunks/memoire-XVYVJAFL.js",
-      "raw": 4085,
-      "gz": 1868,
-      "br": 1622
+      "file": "js/chunks/chunk-H4T7ODNL.js",
+      "raw": 1881,
+      "gz": 995,
+      "br": 857
     },
     {
-      "file": "js/chunks/mentions-legales-J7BEBQG4.js",
-      "raw": 1055,
-      "gz": 552,
-      "br": 488
+      "file": "js/chunks/chunk-YQB4Q3LE.js",
+      "raw": 161,
+      "gz": 138,
+      "br": 108
     },
     {
-      "file": "js/chunks/not-found-T2CDISG6.js",
-      "raw": 259,
-      "gz": 210,
-      "br": 164
+      "file": "js/chunks/confidentialite-JAL6S5B5.js",
+      "raw": 2458,
+      "gz": 1083,
+      "br": 961
+    },
+    {
+      "file": "js/chunks/home-GLZWB6RH.js",
+      "raw": 5445,
+      "gz": 1920,
+      "br": 1700
+    },
+    {
+      "file": "js/chunks/memoire-QEXTJS56.js",
+      "raw": 10397,
+      "gz": 3802,
+      "br": 3399
+    },
+    {
+      "file": "js/chunks/mentions-legales-AAXPGT26.js",
+      "raw": 1584,
+      "gz": 741,
+      "br": 666
+    },
+    {
+      "file": "js/chunks/not-found-G3ZBE7DO.js",
+      "raw": 1284,
+      "gz": 699,
+      "br": 598
     },
     {
       "file": "robots.txt",

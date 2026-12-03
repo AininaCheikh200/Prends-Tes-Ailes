@@ -15,10 +15,10 @@
 //   - server RSS of the process listening on --port (ps)
 // Leak check: metrics after a warm-up cycle (all page modules loaded) are compared with
 // metrics after N more identical navigation cycles. Stable numbers = no leak.
-import { spawn, execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, readFileSync, existsSync } from 'node:fs';
-import { tmpdir, platform } from 'node:os';
-import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { platform } from 'node:os';
+import { launchChrome, sleep } from './lib/chrome.mjs';
 
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
 const URL_ = arg('url', 'http://127.0.0.1:8080');
@@ -26,74 +26,17 @@ const CYCLES = Number(arg('cycles', 10));
 const ROUTES = arg('routes', '/memoire,/mentions-legales,/confidentialite,/page-inexistante,/').split(',');
 const PORT = arg('port', new URL(URL_).port || '80');
 const HEADED = process.argv.includes('--headed');
-const CHROME = arg('chrome', process.env.CHROME ?? {
-  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  linux: 'google-chrome',
-  win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
-}[platform()]);
 
 const MB = (b) => (b / 1048576).toFixed(2);
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const profile = mkdtempSync(path.join(tmpdir(), 'ns-chrome-'));
-const chrome = spawn(CHROME, [
-  ...(HEADED ? [] : ['--headless=new']),
-  '--remote-debugging-port=0', `--user-data-dir=${profile}`,
-  '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-  '--disable-background-networking', '--disable-component-update', '--disable-sync',
-  'about:blank',
-], { stdio: ['ignore', 'ignore', 'pipe'] });
-
-const cleanup = () => { try { chrome.kill(); } catch {} setTimeout(() => rmSync(profile, { recursive: true, force: true }), 500); };
-process.on('exit', cleanup);
-
-const wsUrl = await new Promise((resolve, reject) => {
-  let buf = '';
-  const t = setTimeout(() => reject(new Error('Chrome did not start (use --chrome=...)')), 15000);
-  chrome.stderr.on('data', (d) => {
-    buf += d;
-    const m = buf.match(/DevTools listening on (ws:\/\/\S+)/);
-    if (m) { clearTimeout(t); resolve(m[1]); }
-  });
-  chrome.on('error', reject);
-});
-
-const ws = new WebSocket(wsUrl);
-await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
-let seq = 0;
-const pending = new Map();
-const waiters = [];
-ws.onmessage = ({ data }) => {
-  const msg = JSON.parse(data);
-  if (msg.id && pending.has(msg.id)) {
-    const { resolve, reject } = pending.get(msg.id);
-    pending.delete(msg.id);
-    msg.error ? reject(new Error(msg.error.message)) : resolve(msg.result);
-  } else if (msg.method) {
-    for (const w of [...waiters]) if (w.method === msg.method) { waiters.splice(waiters.indexOf(w), 1); w.resolve(msg.params); }
-  }
-};
-const send = (method, params = {}, sessionId) => new Promise((resolve, reject) => {
-  const id = ++seq;
-  pending.set(id, { resolve, reject });
-  ws.send(JSON.stringify({ id, method, params, sessionId }));
-});
-const once = (method) => new Promise((resolve) => waiters.push({ method, resolve }));
-
-const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
-for (const t of (await send('Target.getTargets')).targetInfos) if (t.type === 'page' && t.targetId !== targetId) await send('Target.closeTarget', { targetId: t.targetId });
-const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-const s = (m, p) => send(m, p, sessionId);
-await s('Page.enable');
+const browser = await launchChrome({ chrome: arg('chrome', undefined), headed: HEADED });
+const { send } = browser;
+const page = await browser.newPage();
+const { s, evaluate } = page;
 await s('Performance.enable');
 await s('HeapProfiler.enable');
-
-const loaded = once('Page.loadEventFired');
-await s('Page.navigate', { url: URL_ });
-await loaded;
+await page.navigate(URL_);
 await sleep(1500);
-
-const evaluate = async (expression) => (await s('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true })).result.value;
 
 async function rendererFootprints() {
   const { processInfo } = await send('SystemInfo.getProcessInfo');
@@ -177,6 +120,5 @@ const srv = end.server?.bytes ?? 0;
 console.log(`Total onglet + serveur : ${MB(tab + srv)} Mo (limite du défi : 300 Mo)\n`);
 if (process.argv.includes('--json')) console.log(JSON.stringify(results, null, 2));
 
-ws.close();
-cleanup();
+browser.close();
 process.exit(0);

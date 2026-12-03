@@ -10,5 +10,20 @@
       "Read(./src/img/**/*.avif)",
       "Read(./src/img/**/*.webp)"
     ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/format-lint.mjs\"",
+            "timeout": 30,
+            "statusMessage": "Prettier + ESLint"
+          }
+        ]
+      }
+    ]
   }
 }

@@ -17,6 +17,9 @@ Every change is judged against that budget. Full details: `README.md`, `docs/mem
 - `npm test`: node:test (`test/`)
 - `node scripts/check-ui.mjs --url=http://127.0.0.1:8080`: 31 UI checks in real Chrome (prod server running)
 - `node scripts/measure-memory.mjs`: memory measurement, protocol in `scripts/measure.md`
+- `npm run lint` / `npm run format` / `npm run format:check`: ESLint + Prettier (dev only)
+- A PostToolUse hook (`.claude/hooks/format-lint.mjs`) formats every edited file and runs `eslint --fix`;
+  remaining ESLint errors come back as a blocking message: fix them before moving on.
 
 ## Page contract (src/js/pages/*.js)
 - `export const title` + `export default function mount(root, { signal })`

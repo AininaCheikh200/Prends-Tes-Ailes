@@ -44,6 +44,7 @@ export default function mount(root, { signal }) {
           <li>La phrase en cours de lecture est affichée sous le lecteur, pour suivre le texte des yeux.</li>
           <li>Vitesse (0,75 à 2 fois), volume, choix de la voix française et file d’écoute sont réglables à tout moment.</li>
           <li>Si votre navigateur ne propose pas de synthèse vocale, les boutons d’écoute ne sont pas affichés.</li>
+          <li>Le texte est toujours lu par une voix française. Si aucune n’est installée sur votre appareil, l’audioguide l’indique au lieu de lire le français avec une voix étrangère.</li>
         </ul>
       </section>
       <section>

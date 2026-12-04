@@ -300,6 +300,7 @@ Le lecteur lit les cartels avec la synthèse vocale du navigateur : **aucun fich
 | Curseur de progression déplacé par `transform` | Plus de recalcul de mise en page à chaque rafraîchissement (la première version animait `left`). |
 | Un écouteur délégué par type d'évènement pour les réglages | 20 → 19 écouteurs JS avec le lecteur actif. |
 | Une seule énonciation vivante, gestionnaires détachés à l'annulation | Rien ne garde l'état d'une phrase abandonnée. |
+| Voix française toujours imposée (`src/js/lib/voices.js`) | Défaut corrigé après essai : sans voix choisie, Chrome sur macOS lisait avec la voix par défaut du système (anglaise). Le lecteur attend la liste des voix, accepte `fr_FR` (Android), préfère une voix de France, et refuse de lire sans voix française (message). Tests : 4 unitaires, 4 dans `check-player.mjs`. |
 | Minuteur d'affichage (250 ms) seulement pendant la lecture | Aucune boucle permanente. |
 | Espace réservé sous la page = hauteur mesurée du lecteur (`ResizeObserver`) | Correction d'un défaut trouvé par les tests : sur un téléphone en paysage, le lecteur cachait la fin de la page. |
 
@@ -331,7 +332,7 @@ La voix reste en lecture pendant toutes les navigations (vérifié : état « pl
 
 | Script | Vérifications | Résultat |
 |---|---|---|
-| `scripts/check-player.mjs` | Lecture réelle avec le moteur vocal de Chrome (évènements start/end réels), chaque commande, chaque raccourci, file, aléatoire, répétition, fin de piste réelle, erreurs, voix muette au bout de 10 s, navigateur sans synthèse vocale | 36/36 |
+| `scripts/check-player.mjs` | Lecture réelle avec le moteur vocal de Chrome (évènements start/end réels), chaque commande, chaque raccourci, file, aléatoire, répétition, fin de piste réelle, erreurs, voix muette au bout de 10 s, navigateur sans synthèse vocale, voix toujours française (y compris voix chargées en retard, et aucune voix française installée) | 40/40 |
 | `scripts/check-responsive.mjs` | 12 pages × 8 tailles d'écran (320 px à 1920 px, paysage, tablettes, tactile simulé) : débordement, texte ≥ 12 px, cibles tactiles ≥ 24 px, menu, lecteur | 513/513 |
 | `scripts/check-ui.mjs` | + exactitude de la page Mémoire, cas limites, partage | 89/89 |
 | `test/vercel.test.mjs` | En-têtes Vercel identiques à ceux du serveur, règles de réécriture | 3/3 |

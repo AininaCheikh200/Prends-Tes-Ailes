@@ -95,7 +95,7 @@ node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 | `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
 | `npm run diagrams` | Régénère les diagrammes de `docs/architecture.md` (mermaid-cli requis : `npm i -g @mermaid-js/mermaid-cli`) |
 | `node scripts/check-ui.mjs` | 89 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, exactitude de la page Mémoire, partage, erreurs console et CSP |
-| `node scripts/check-player.mjs` | 36 vérifications de l'audioguide avec le vrai moteur vocal de Chrome : chaque commande, raccourci, file, erreurs |
+| `node scripts/check-player.mjs` | 40 vérifications de l'audioguide avec le vrai moteur vocal de Chrome : chaque commande, raccourci, file, erreurs |
 | `node scripts/check-responsive.mjs` | 513 vérifications : 12 pages × 8 tailles d'écran (320 à 1920 px, tactile simulé), lecteur ouvert |
 
 ## Docker

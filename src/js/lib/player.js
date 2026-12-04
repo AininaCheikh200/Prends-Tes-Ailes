@@ -25,6 +25,7 @@ import {
   alert,
   keyboard,
 } from './icons.js';
+import { isFrench, pickFrenchVoice } from './voices.js';
 
 const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
 export const supported = Boolean(synth && typeof SpeechSynthesisUtterance !== 'undefined');
@@ -125,28 +126,34 @@ export function snapshot() {
 
 // ---------- Voices ----------
 let voices = [];
+let voicesLoaded = false;
 function loadVoices() {
-  voices = synth ? synth.getVoices().filter((v) => /^fr\b|^fr-/i.test(v.lang)) : [];
-  if (!state.voiceURI && voices.length) {
-    // Prefer the standard French voices of each system; character voices (Eddy, Grandma...) only as a fallback.
-    const preferred = [
-      'Amélie',
-      'Thomas',
-      'Audrey',
-      'Aurélie',
-      'Google français',
-      'Microsoft Denise',
-      'Microsoft Henri',
-    ];
-    const named = preferred.map((n) => voices.find((v) => v.name.startsWith(n))).find(Boolean);
-    const best =
-      named ??
-      voices.find((v) => v.localService && v.lang === 'fr-FR') ??
-      voices.find((v) => v.lang === 'fr-FR') ??
-      voices[0];
-    state.voiceURI = best.voiceURI;
-  }
+  const all = synth ? synth.getVoices() : [];
+  if (all.length) voicesLoaded = true;
+  voices = all.filter((v) => isFrench(v.lang));
+  if (!voices.some((v) => v.voiceURI === state.voiceURI)) state.voiceURI = pickFrenchVoice(voices)?.voiceURI ?? '';
   notify();
+}
+
+/** Browsers fill the voice list asynchronously: wait for it (at most 2 s) before the first sentence. */
+function voicesReady() {
+  if (voicesLoaded || !synth) return Promise.resolve();
+  return new Promise((resolve) => {
+    const done = () => {
+      voicesLoaded = true; // waited once: from now on an empty list means "no voice on this device"
+      clearInterval(poll);
+      clearTimeout(limit);
+      synth.removeEventListener?.('voiceschanged', check);
+      resolve();
+    };
+    const check = () => {
+      loadVoices();
+      if (voicesLoaded) done();
+    };
+    synth.addEventListener?.('voiceschanged', check);
+    const poll = setInterval(check, 100); // some engines never fire voiceschanged
+    const limit = setTimeout(done, 2000);
+  });
 }
 export const frenchVoices = () => voices;
 
@@ -174,14 +181,29 @@ function speakCurrent() {
   if (!t || !supported) return;
   stopSpeech();
   const my = token;
+  if (!voicesLoaded) {
+    setStatus('loading');
+    voicesReady().then(() => {
+      if (my === token) speakCurrent();
+    });
+    return;
+  }
+  const voice = voices.find((v) => v.voiceURI === state.voiceURI) ?? pickFrenchVoice(voices);
+  if (!voice) {
+    // Never read French with an English voice: say why instead.
+    setStatus(
+      'error',
+      'Aucune voix française n’est installée sur cet appareil. Ajoutez-en une dans les réglages du système (langue ou synthèse vocale), puis réessayez.',
+    );
+    return;
+  }
   const chunk = t.chunks[state.chunk] ?? '';
   const text = chunk.slice(state.offset);
   if (!text.trim()) return advanceChunk();
 
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'fr-FR';
-  const voice = voices.find((v) => v.voiceURI === state.voiceURI);
-  if (voice) u.voice = voice;
+  u.voice = voice; // always set: without it some browsers use the system default voice (often English)
+  u.lang = voice.lang.replace('_', '-');
   u.rate = state.rate;
   u.volume = state.muted ? 0 : state.volume;
   u.onstart = () => {

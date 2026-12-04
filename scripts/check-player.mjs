@@ -18,7 +18,7 @@ const RECORDER = `(() => {
   window.__events = [];
   const real = speechSynthesis.speak.bind(speechSynthesis);
   speechSynthesis.speak = (u) => {
-    window.__utt.push({ text: u.text, rate: u.rate, volume: u.volume, voice: u.voice?.name ?? '' });
+    window.__utt.push({ text: u.text, rate: u.rate, volume: u.volume, voice: u.voice?.name ?? '', voiceLang: u.voice?.lang ?? '', lang: u.lang });
     u.addEventListener('start', () => window.__events.push('start'));
     u.addEventListener('end', () => window.__events.push('end'));
     real(u);
@@ -57,6 +57,17 @@ const click = (sel) => evaluate(`document.querySelector(${JSON.stringify(sel)}).
 const key = async (k, shift = false) => {
   await s('Input.dispatchKeyEvent', { type: 'keyDown', key: k, modifiers: shift ? 8 : 0 });
   await s('Input.dispatchKeyEvent', { type: 'keyUp', key: k, modifiers: shift ? 8 : 0 });
+};
+
+const frenchOnly = async (label) => {
+  const r = await evaluate(
+    "({ n: window.__utt.length, bad: window.__utt.filter((u) => !/^fr([-_]|$)/i.test(u.voiceLang)).map((u) => u.voice + ' [' + u.voiceLang + ']') })",
+  );
+  check(
+    `${label} : chaque phrase lue par une voix française`,
+    r.n > 0 && r.bad.length === 0,
+    `${r.n} phrases${r.bad.length ? ' · ' + r.bad[0] : ''}`,
+  );
 };
 
 // 1. Single exhibit: real playback starts and advances sentence by sentence.
@@ -161,6 +172,8 @@ check(
   JSON.stringify(closed),
 );
 
+await frenchOnly('œuvre seule, après pause, vitesse, volume, recherche');
+
 // 5b. Shortcuts are ignored while typing in a field (typing a « k » must not pause the voice).
 await page.navigate(BASE + '/oeuvre/philae');
 await sleep(800);
@@ -233,6 +246,8 @@ await key('End');
 st = await waitFor((v) => v.status === 'ended', 30000);
 check('fin de la file : état « terminé »', st?.status === 'ended', st?.status);
 
+await frenchOnly('salle entière, 7 œuvres, fins de pistes réelles');
+
 // 8. Tour playlist: the screen follows the voice.
 await click('[data-a=close]');
 await page.navigate(BASE + '/visite/express');
@@ -268,6 +283,40 @@ check(
   /ne répond pas/.test(st?.error ?? ''),
   st?.error,
 );
+
+// 9b. The text is always read by a FRENCH voice, including when the browser fills its voice list late,
+// and the player refuses (with a message) to read French with a non-French voice.
+
+const late = await s('Page.addScriptToEvaluateOnNewDocument', {
+  source: `(() => { const real = speechSynthesis.getVoices.bind(speechSynthesis); let ready = false;
+    speechSynthesis.getVoices = () => (ready ? real() : []);
+    setTimeout(() => { ready = true; speechSynthesis.dispatchEvent(new Event('voiceschanged')); }, 800); })();`,
+});
+await page.navigate(BASE + '/oeuvre/philae');
+await sleep(150);
+await click('.cartel-actions .audioguide');
+st = await waitFor((v) => v.status === 'playing', 8000);
+check(
+  'voix chargées en retard : on attend, puis lecture en français',
+  st?.status === 'playing' && /^fr/i.test(st.last?.voiceLang ?? ''),
+  `${st?.last?.voice} [${st?.last?.voiceLang}]`,
+);
+await s('Page.removeScriptToEvaluateOnNewDocument', { identifier: late.identifier });
+await click('[data-a=close]');
+const noFr = await s('Page.addScriptToEvaluateOnNewDocument', {
+  source: `(() => { const real = speechSynthesis.getVoices.bind(speechSynthesis);
+    speechSynthesis.getVoices = () => real().filter((v) => !/^fr/i.test(v.lang)); })();`,
+});
+await page.navigate(BASE + '/oeuvre/philae');
+await sleep(500);
+await click('.cartel-actions .audioguide');
+st = await waitFor((v) => v.status === 'error', 5000);
+check(
+  'aucune voix française : message clair, rien n’est lu en anglais',
+  st?.status === 'error' && /Aucune voix française/.test(st.error) && st.utt === 0,
+  `${st?.error} · ${st?.utt} énonciation(s)`,
+);
+await s('Page.removeScriptToEvaluateOnNewDocument', { identifier: noFr.identifier });
 
 // 10. Browser without speech synthesis: no audioguide button at all.
 await s('Page.addScriptToEvaluateOnNewDocument', {

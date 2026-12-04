@@ -145,7 +145,7 @@ Interprétation : les nœuds DOM et les écouteurs ne bougent pas. Le tas JS ne 
 
 ## 5. Résultats mémoire finaux
 
-Valeurs du 3 décembre 2026 sur le **musée complet** (section 7). Les mesures du 4 décembre avec l'audioguide sont en section 8 (pire valeur de l'onglet : 48,75 Mo, voix en lecture), parcours de 11 routes (salle, cartel, collection, visites, coulisses, mémoire, pages légales, 404, accueil). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
+Valeurs du 3 décembre 2026 sur le **musée complet** (section 7). Les mesures du 4 décembre avec l'audioguide sont en section 8 (pire valeur de l'onglet : 54,75 Mo avec la voix du musée en lecture, au-dessus de l'objectif interne de 50 Mo ; onglet + serveur : 103,55 Mo au plus), parcours de 11 routes (salle, cartel, collection, visites, coulisses, mémoire, pages légales, 404, accueil). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
 
 | Mesure | Valeur | Statut |
 |---|---|---|
@@ -315,20 +315,47 @@ Le musée avait réintroduit trois combinaisons police × graisse × taille (ann
 | Onglet, audioguide en lecture | 50,49 à 50,95 Mo | **48,00 à 48,75 Mo** |
 | Onglet, sans audioguide | 48,86 à 49,85 Mo | **46,72 à 47,25 Mo** |
 
+### Voix du musée : ce qu'elle coûte (mesuré le 4 décembre, accepté)
+
+Même construction, même machine, le même jour ; 20 cycles de 12 routes, voix en lecture pendant les navigations :
+
+| Mesure | Onglet après 1 tour | Onglet après 20 cycles | Onglet + serveur |
+|---|---|---|---|
+| Synthèse du navigateur (témoin, `voix.json` retiré, 3 exécutions) | 45,25 à 46,03 Mo | 46,28 à 50,53 Mo | 94,88 à 99,17 Mo |
+| Voix du musée, MP3 (3 exécutions) | 47,80 à 50,08 Mo | **48,91 à 54,75 Mo** | 97,72 à **103,55 Mo** |
+
+Tas JS, nœuds DOM et écouteurs ne changent presque pas (+1 écouteur, +2 nœuds, constants). Le surcoût est dans le processus de l'onglet, et il vient de la lecture audio de Chrome elle-même. Mesuré seul (Chrome neuf, une page, Philae lu 6 s, 2 exécutions par variante) :
+
+| Fichier lu | Onglet pendant la lecture |
+|---|---|
+| MP3 44,1 kHz, 64 kbit/s (celui du site) | +2,66 / +2,73 Mo |
+| MP3 22 kHz, 32 kbit/s | +2,52 / +2,61 Mo |
+| MP3 16 kHz, 24 kbit/s | +2,59 / +2,58 Mo |
+| MP3 44,1 kHz, lecteur libéré après lecture | +0,63 / +0,77 Mo |
+
+Baisser la qualité ne change rien : ~2,6 Mo est le prix fixe du lecteur audio de Chrome (décodeur, sortie audio), payé seulement pendant l'écoute. La synthèse vocale, elle, tourne hors de l'onglet, d'où l'écart. La mesure varie aussi de 3 à 5 Mo d'une exécution à l'autre : le témoin lui-même a atteint 50,53 Mo une fois ce jour-là.
+
+Décision de l'équipe : garder la voix du musée et accepter le dépassement de l'objectif interne (50 Mo) pendant l'écoute. La limite du défi (300 Mo onglet + serveur) reste loin : 103,55 Mo au pire. Les voix de l'appareil restent au choix dans le lecteur.
+
 ### Essayé et rejeté
 
 | Technique | Mesure | Décision |
 |---|---|---|
 | Sortir les styles du lecteur (8 Ko) de la feuille principale pour les charger avec le lecteur | Sans eux : 49,31 à 49,58 Mo ; avec : 48,86 à 49,85 Mo (3 exécutions chacune) | Aucun effet mesurable : rejeté, la complexité n'en vaut pas la peine. |
+| MP3 de moindre qualité (22 kHz 32 kbit/s, 16 kHz 24 kbit/s) | Même surcoût que 64 kbit/s (tableau ci-dessus) | Aucun effet : rejeté, la qualité de voix est gardée. |
+| Bloquer toutes les images (pour chercher le surcoût ailleurs) | 49,83 Mo contre 48,42 Mo avec images (1 exécution chacune) | Les images ne pèsent pas : piste abandonnée. |
+| Fusionner 4 combinaisons de police rares (16 → 12, feuille de test injectée) | 46,17 à 52,38 Mo, voix en lecture (3 exécutions) | Pas mieux que 16 combinaisons : CSS du site inchangée. |
 
 ### Endurance avec l'audioguide en lecture
 
 | Navigations | Onglet après 1 tour → fin | Nœuds DOM | Écouteurs |
 |---|---|---|---|
-| 240 (20 cycles × 12 routes) | 45,05 → 48,75 Mo (pire des 3 exécutions) | 923, constants | 19, constants |
-| 1200 (100 cycles) | 44,70 → 44,61 Mo | 923, constants | 19, constants |
+| 240 (20 cycles × 12 routes), voix du musée | 50,08 → 54,75 Mo (pire des 3 exécutions) | 925 → 926 | 20, constants |
+| 1200 (100 cycles), voix du musée | 47,95 → 48,39 Mo | 925, constants | 20, constants |
+| 240, synthèse (avant la voix du musée) | 45,05 → 48,75 Mo (pire des 3 exécutions) | 923, constants | 19, constants |
+| 1200, synthèse (avant la voix du musée) | 44,70 → 44,61 Mo | 923, constants | 19, constants |
 
-La voix reste en lecture pendant toutes les navigations (vérifié : état « playing » au départ).
+La voix reste en lecture pendant toutes les navigations (vérifié : état « playing » au départ). Sur 1200 navigations l'onglet ne monte pas : pas de fuite avec le fichier audio.
 
 ### Tests ajoutés
 

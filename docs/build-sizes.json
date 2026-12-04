@@ -7,6 +7,228 @@
       "br": null
     },
     {
+      "file": "audio/accord-de-paris.mp3",
+      "raw": 191886,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/alexnet.mp3",
+      "raw": 233473,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/alphafold.mp3",
+      "raw": 201499,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/alphago.mp3",
+      "raw": 171406,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/bibliotheque-hors-ligne.mp3",
+      "raw": 145910,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/cassini.mp3",
+      "raw": 180810,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/ceinture-solaire-sahara.mp3",
+      "raw": 188542,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/cellules-ips.mp3",
+      "raw": 214247,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/concert-terre-mars.mp3",
+      "raw": 146537,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/couche-ozone.mp3",
+      "raw": 176630,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/crispr.mp3",
+      "raw": 225323,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/dart.mp3",
+      "raw": 171406,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/fusion-ignition.mp3",
+      "raw": 194394,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/hadfield-space-oddity.mp3",
+      "raw": 181019,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/ia-frugale.mp3",
+      "raw": 170361,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/image-trou-noir.mp3",
+      "raw": 169525,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/ingenuity.mp3",
+      "raw": 169316,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/james-webb.mp3",
+      "raw": 227830,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/lets-encrypt.mp3",
+      "raw": 169943,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/nuit-de-l-info.mp3",
+      "raw": 165136,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/ondes-gravitationnelles.mp3",
+      "raw": 171824,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/organes-imprimes.mp3",
+      "raw": 132745,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/paul-le-poulpe.mp3",
+      "raw": 158867,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/philae.mp3",
+      "raw": 183318,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/premier-pas-mars.mp3",
+      "raw": 144238,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/quantique-utile.mp3",
+      "raw": 149463,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/raspberry-pi.mp3",
+      "raw": 176212,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/recifs-restaures.mp3",
+      "raw": 165136,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/salade-spatiale.mp3",
+      "raw": 158031,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/smartphone.mp3",
+      "raw": 184154,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/solar-impulse.mp3",
+      "raw": 169316,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/traducteur-langue-des-signes.mp3",
+      "raw": 150717,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/transformer.mp3",
+      "raw": 160330,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/vaccin-grippe-universel.mp3",
+      "raw": 158867,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/vaccins-arnm.mp3",
+      "raw": 190841,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/village-lunaire.mp3",
+      "raw": 139223,
+      "gz": null,
+      "br": null
+    },
+    {
+      "file": "audio/wcag-2.mp3",
+      "raw": 192304,
+      "gz": null,
+      "br": null
+    },
+    {
       "file": "css/main-EXEY56HS.css",
       "raw": 47757,
       "gz": 9671,
@@ -55,6 +277,12 @@
       "br": 1223
     },
     {
+      "file": "data/voix.json",
+      "raw": 3282,
+      "gz": 1576,
+      "br": 1392
+    },
+    {
       "file": "favicon.svg",
       "raw": 254,
       "gz": 198,
@@ -70,12 +298,12 @@
       "file": "index.html",
       "raw": 4125,
       "gz": 1373,
-      "br": 1124
+      "br": 1121
     },
     {
-      "file": "js/app-C56JUOFK.js",
+      "file": "js/app-WHFNVUZK.js",
       "raw": 5201,
-      "gz": 2322,
+      "gz": 2324,
       "br": 2031
     },
     {
@@ -121,10 +349,10 @@
       "br": 853
     },
     {
-      "file": "js/chunks/chunk-QTLWCCVY.js",
-      "raw": 2305,
-      "gz": 1094,
-      "br": 946
+      "file": "js/chunks/chunk-RWEX3OJY.js",
+      "raw": 2515,
+      "gz": 1205,
+      "br": 1053
     },
     {
       "file": "js/chunks/chunk-YQB4Q3LE.js",
@@ -145,16 +373,16 @@
       "br": 1383
     },
     {
-      "file": "js/chunks/coulisses-AXEBYW5Y.js",
+      "file": "js/chunks/coulisses-JOWVUC7J.js",
       "raw": 4906,
       "gz": 1811,
-      "br": 1605
+      "br": 1608
     },
     {
-      "file": "js/chunks/memoire-RGZ5YC5S.js",
+      "file": "js/chunks/memoire-HPF3ZQIX.js",
       "raw": 11058,
-      "gz": 4055,
-      "br": 3643
+      "gz": 4057,
+      "br": 3641
     },
     {
       "file": "js/chunks/mentions-legales-P6PHC63W.js",

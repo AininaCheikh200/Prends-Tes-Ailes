@@ -18,7 +18,7 @@ Every change is judged against that budget. Full details: `README.md`, `docs/mem
 - `npm test`: node:test (`test/`)
 - `node scripts/check-ui.mjs --url=http://127.0.0.1:8080`: 89 UI checks in real Chrome (prod server running)
 - `node scripts/check-player.mjs` (55, real speech engine + museum voice files, French voice enforced) and `node scripts/check-responsive.mjs` (513, 8 viewports)
-- `node scripts/measure-memory.mjs --audio`: memory with the audioguide playing (worst tab 48.75 MB headless)
+- `node scripts/measure-memory.mjs --audio`: memory with the audioguide playing (worst tab 54.75 MB headless with the museum voice, accepted: Chrome's audio playback costs ~2.6 MB)
 - `node scripts/measure-memory.mjs`: memory measurement, protocol in `scripts/measure.md`
 - `npm run lint` / `npm run format` / `npm run format:check`: ESLint + Prettier (dev only)
 - A PostToolUse hook (`.claude/hooks/format-lint.mjs`) formats every edited file and runs `eslint --fix`;

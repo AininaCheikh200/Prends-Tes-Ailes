@@ -69,14 +69,14 @@
     {
       "file": "index.html",
       "raw": 4125,
-      "gz": 1371,
-      "br": 1121
+      "gz": 1372,
+      "br": 1132
     },
     {
-      "file": "js/app-3TNMBN2R.js",
+      "file": "js/app-CEOUSND2.js",
       "raw": 5201,
       "gz": 2324,
-      "br": 2027
+      "br": 2028
     },
     {
       "file": "js/chunks/accessibilite-GLVXRPPE.js",
@@ -103,6 +103,12 @@
       "br": 1224
     },
     {
+      "file": "js/chunks/chunk-CQ77D4C7.js",
+      "raw": 2123,
+      "gz": 1182,
+      "br": 1053
+    },
+    {
       "file": "js/chunks/chunk-GKXAA7PH.js",
       "raw": 4778,
       "gz": 1779,
@@ -113,12 +119,6 @@
       "raw": 1881,
       "gz": 997,
       "br": 853
-    },
-    {
-      "file": "js/chunks/chunk-KYKV6RE7.js",
-      "raw": 2013,
-      "gz": 1125,
-      "br": 989
     },
     {
       "file": "js/chunks/chunk-QTLWCCVY.js",
@@ -163,10 +163,10 @@
       "br": 667
     },
     {
-      "file": "js/chunks/musee-LS7Z4FKJ.js",
+      "file": "js/chunks/musee-UPH557JZ.js",
       "raw": 11315,
       "gz": 4144,
-      "br": 3746
+      "br": 3745
     },
     {
       "file": "js/chunks/not-found-LLT772HQ.js",
@@ -175,28 +175,28 @@
       "br": 622
     },
     {
-      "file": "js/chunks/oeuvre-5U6UHWKK.js",
+      "file": "js/chunks/oeuvre-EL2C72F7.js",
       "raw": 3792,
       "gz": 1877,
-      "br": 1704
+      "br": 1693
     },
     {
-      "file": "js/chunks/player-S2AZZBQW.js",
-      "raw": 18781,
-      "gz": 6855,
-      "br": 6275
+      "file": "js/chunks/player-5SPX2DT2.js",
+      "raw": 21203,
+      "gz": 7686,
+      "br": 7043
     },
     {
-      "file": "js/chunks/salle-NBY2F5QV.js",
+      "file": "js/chunks/salle-C6MOFS6B.js",
       "raw": 2659,
       "gz": 1326,
-      "br": 1222
+      "br": 1223
     },
     {
-      "file": "js/chunks/visite-EQZXVVXQ.js",
+      "file": "js/chunks/visite-MWBVG57Z.js",
       "raw": 6349,
-      "gz": 2909,
-      "br": 2625
+      "gz": 2908,
+      "br": 2626
     },
     {
       "file": "js/chunks/visites-44QDTJG7.js",

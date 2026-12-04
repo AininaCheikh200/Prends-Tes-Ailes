@@ -5,7 +5,18 @@ import { el } from './musee-ui.js';
 import { trackText } from './track-text.js';
 
 let loading = null;
-export const loadPlayer = () => (loading ??= import('./player.js'));
+// The museum voice manifest (src/data/voix.json) comes with the player; without it (not generated,
+// offline), the player reads with the browser's speech synthesis.
+export const loadPlayer = () =>
+  (loading ??= import('./player.js').then(async (m) => {
+    try {
+      const r = await fetch('/data/voix.json');
+      if (r.ok) m.setManifest(await r.json());
+    } catch {
+      // no museum voice: speech synthesis
+    }
+    return m;
+  }));
 const supported = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 
 /** Track for one exhibit: the text read aloud says whether it is real or imagined. */

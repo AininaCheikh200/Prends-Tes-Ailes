@@ -55,3 +55,24 @@ export const contrast =
 
 /** Room pictogram by its content key. */
 export const pictos = { helix, sun, orbit, chip, people, star };
+
+// Audioguide player.
+export const play = '<path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/>';
+export const pause =
+  '<rect x="6.5" y="4.5" width="3.5" height="15" rx="1" fill="currentColor"/><rect x="14" y="4.5" width="3.5" height="15" rx="1" fill="currentColor"/>';
+export const skipBack = '<path d="M18.5 5v14L8 12z" fill="currentColor"/><path d="M5.5 5v14"/>';
+export const skipForward = '<path d="M5.5 5v14L16 12z" fill="currentColor"/><path d="M18.5 5v14"/>';
+export const shuffle =
+  '<path d="M3.5 7h3.6c2 0 3.3 1 4.4 2.7l1 1.6c1.1 1.7 2.4 2.7 4.4 2.7h3.6"/><path d="M3.5 17h3.6c1.4 0 2.4-.5 3.3-1.4M14 8.4c.9-.9 1.9-1.4 3.4-1.4h3.1"/><path d="m18 4.5 2.5 2.5L18 9.5M18 14.5l2.5 2.5-2.5 2.5"/>';
+export const repeat =
+  '<path d="M4.5 11V9.5a3 3 0 0 1 3-3h12"/><path d="m16.5 3.5 3 3-3 3"/><path d="M19.5 13v1.5a3 3 0 0 1-3 3h-12"/><path d="m7.5 20.5-3-3 3-3"/>';
+export const repeatOne =
+  '<path d="M4.5 11V9.5a3 3 0 0 1 3-3h12"/><path d="m16.5 3.5 3 3-3 3"/><path d="M19.5 13v1.5a3 3 0 0 1-3 3h-12"/><path d="m7.5 20.5-3-3 3-3"/><path d="M11.5 10.5 13 9.5v5"/>';
+export const volume =
+  '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>';
+export const volumeOff = '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="m16 9.5 5 5M21 9.5l-5 5"/>';
+export const listIcon =
+  '<path d="M4 6.5h11M4 12h11M4 17.5h7"/><path d="M17.5 14.5v5.5l3.5-2.75z" fill="currentColor"/>';
+export const close = '<path d="m6 6 12 12M18 6 6 18"/>';
+export const share =
+  '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/>';

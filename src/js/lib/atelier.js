@@ -3,7 +3,7 @@
 // stored (no cookie, no localStorage), and the label disappears when the page is left.
 import { svg, hourglass } from './icons.js';
 import { el } from './musee-ui.js';
-import { audioguideButton } from './audioguide.js';
+import { listenControls } from './listen.js';
 
 const MAX_TITLE = 80;
 const MAX_TEXT = 280;
@@ -96,10 +96,19 @@ export function mountAtelier(container, { signal }) {
       const b = el('span', 'badge badge-futur', 'Votre souvenir du futur');
       b.insertAdjacentHTML('afterbegin', svg(hourglass));
       card.append(b, el('p', 'cartel-text', texte));
-      const audio = audioguideButton(() => `${titre}. Votre souvenir du futur, en ${annee}. ${texte}`, {
+      const track = {
+        id: `atelier-${annee}-${titre}`,
+        titre,
+        sub: `Votre souvenir du futur · ${annee}`,
+        text: `${titre}. Votre souvenir du futur, en ${annee}. ${texte}`,
+      };
+      const listen = listenControls({
+        getTracks: () => [track],
+        id: track.id,
+        label: 'Écouter mon souvenir',
         signal: exhibitCtrl.signal,
       });
-      if (audio) card.append(audio);
+      if (listen) card.append(listen);
       card.append(
         el(
           'p',

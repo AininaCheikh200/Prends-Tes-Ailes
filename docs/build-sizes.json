@@ -1,10 +1,10 @@
 {
   "files": [
     {
-      "file": "css/main-2NAVAY34.css",
-      "raw": 41302,
-      "gz": 8572,
-      "br": 7641
+      "file": "css/main-EXEY56HS.css",
+      "raw": 47757,
+      "gz": 9671,
+      "br": 8590
     },
     {
       "file": "data/musee/index.json",
@@ -62,15 +62,21 @@
     },
     {
       "file": "index.html",
-      "raw": 4060,
-      "gz": 1354,
-      "br": 1110
+      "raw": 4125,
+      "gz": 1372,
+      "br": 1133
     },
     {
-      "file": "js/app-6MA34ZR4.js",
-      "raw": 5128,
-      "gz": 2303,
-      "br": 2007
+      "file": "js/app-T2RQLLBQ.js",
+      "raw": 5201,
+      "gz": 2322,
+      "br": 2028
+    },
+    {
+      "file": "js/chunks/accessibilite-OOD6FTI7.js",
+      "raw": 4741,
+      "gz": 1908,
+      "br": 1767
     },
     {
       "file": "js/chunks/chunk-4BAQBXKT.js",
@@ -79,34 +85,34 @@
       "br": 414
     },
     {
-      "file": "js/chunks/chunk-66T47ME2.js",
-      "raw": 3399,
-      "gz": 1373,
-      "br": 1216
-    },
-    {
-      "file": "js/chunks/chunk-CR2WN2QI.js",
-      "raw": 1881,
-      "gz": 995,
-      "br": 854
-    },
-    {
-      "file": "js/chunks/chunk-HU4KKLCO.js",
+      "file": "js/chunks/chunk-AO7OUAWV.js",
       "raw": 2856,
-      "gz": 1394,
+      "gz": 1395,
       "br": 1224
     },
     {
-      "file": "js/chunks/chunk-JRLTPWKY.js",
-      "raw": 2283,
-      "gz": 1079,
-      "br": 931
+      "file": "js/chunks/chunk-GKXAA7PH.js",
+      "raw": 4778,
+      "gz": 1779,
+      "br": 1560
     },
     {
-      "file": "js/chunks/chunk-NO5DR6NW.js",
-      "raw": 782,
-      "gz": 476,
-      "br": 388
+      "file": "js/chunks/chunk-I3WRX7KA.js",
+      "raw": 1881,
+      "gz": 997,
+      "br": 853
+    },
+    {
+      "file": "js/chunks/chunk-QTLWCCVY.js",
+      "raw": 2305,
+      "gz": 1094,
+      "br": 946
+    },
+    {
+      "file": "js/chunks/chunk-SOUSWAPI.js",
+      "raw": 2093,
+      "gz": 1151,
+      "br": 1030
     },
     {
       "file": "js/chunks/chunk-YQB4Q3LE.js",
@@ -115,70 +121,76 @@
       "br": 108
     },
     {
-      "file": "js/chunks/collection-GXPV76FQ.js",
+      "file": "js/chunks/collection-PYWTQRQA.js",
       "raw": 4973,
-      "gz": 2188,
-      "br": 1918
+      "gz": 2191,
+      "br": 1916
     },
     {
-      "file": "js/chunks/confidentialite-5VLLORTZ.js",
+      "file": "js/chunks/confidentialite-YNFXR735.js",
       "raw": 2695,
-      "gz": 1189,
-      "br": 1061
+      "gz": 1190,
+      "br": 1062
     },
     {
-      "file": "js/chunks/coulisses-ABEKKS26.js",
+      "file": "js/chunks/coulisses-AXEBYW5Y.js",
       "raw": 4906,
       "gz": 1811,
       "br": 1605
     },
     {
-      "file": "js/chunks/memoire-GZUGRRIB.js",
-      "raw": 10444,
-      "gz": 3811,
-      "br": 3403
+      "file": "js/chunks/memoire-RGZ5YC5S.js",
+      "raw": 11058,
+      "gz": 4055,
+      "br": 3643
     },
     {
-      "file": "js/chunks/mentions-legales-NRY522PX.js",
+      "file": "js/chunks/mentions-legales-EEIC6TH6.js",
       "raw": 1584,
-      "gz": 740,
-      "br": 663
+      "gz": 742,
+      "br": 667
     },
     {
-      "file": "js/chunks/musee-HA7BTBGM.js",
-      "raw": 11153,
-      "gz": 4064,
-      "br": 3667
+      "file": "js/chunks/musee-S55ILA6M.js",
+      "raw": 11287,
+      "gz": 4131,
+      "br": 3729
     },
     {
-      "file": "js/chunks/not-found-ZCIVC75C.js",
+      "file": "js/chunks/not-found-LLT772HQ.js",
       "raw": 1309,
-      "gz": 711,
-      "br": 624
+      "gz": 713,
+      "br": 622
     },
     {
-      "file": "js/chunks/oeuvre-TLOOPABM.js",
-      "raw": 2957,
-      "gz": 1467,
-      "br": 1336
+      "file": "js/chunks/oeuvre-KWCY5FNA.js",
+      "raw": 3764,
+      "gz": 1861,
+      "br": 1677
     },
     {
-      "file": "js/chunks/salle-RMSGK33K.js",
-      "raw": 2432,
-      "gz": 1215,
-      "br": 1101
+      "file": "js/chunks/player-AWE5XK7P.js",
+      "raw": 18715,
+      "gz": 6849,
+      "br": 6259
     },
     {
-      "file": "js/chunks/visite-VIKQSVUM.js",
-      "raw": 5806,
-      "gz": 2676,
-      "br": 2406
+      "file": "js/chunks/salle-LKCYREZZ.js",
+      "raw": 2631,
+      "gz": 1309,
+      "br": 1209
     },
     {
-      "file": "js/chunks/visites-FOPQNDNY.js",
+      "file": "js/chunks/visite-RBZ7KNEM.js",
+      "raw": 6321,
+      "gz": 2895,
+      "br": 2612
+    },
+    {
+      "file": "js/chunks/visites-44QDTJG7.js",
       "raw": 1258,
-      "gz": 748,
-      "br": 655
+      "gz": 749,
+      "br": 658
     },
     {
       "file": "robots.txt",

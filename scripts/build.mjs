@@ -79,7 +79,8 @@ for await (const file of walk(DIST)) {
   const raw = (await stat(file)).size;
   let br = null;
   let gz = null;
-  if (TEXT.has(ext)) {
+  // On Vercel the platform compresses responses itself: precompressed copies would only add files.
+  if (TEXT.has(ext) && !process.env.VERCEL) {
     const buf = await readFile(file);
     const b = await brotli(buf, {
       params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 11, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length },

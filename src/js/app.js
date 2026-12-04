@@ -23,6 +23,7 @@ const routes = [
   ['/visite/:id', () => import('./pages/visite.js'), '/visites'],
   ['/coulisses', () => import('./pages/coulisses.js'), '/coulisses'],
   ['/memoire', () => import('./pages/memoire.js'), '/coulisses'],
+  ['/accessibilite', () => import('./pages/accessibilite.js'), null],
   ['/mentions-legales', () => import('./pages/mentions-legales.js'), null],
   ['/confidentialite', () => import('./pages/confidentialite.js'), null],
 ].map(([pattern, load, section]) => ({ pattern, parts: pattern.split('/'), load, section }));

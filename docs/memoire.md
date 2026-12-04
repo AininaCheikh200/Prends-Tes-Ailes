@@ -145,7 +145,7 @@ Interprétation : les nœuds DOM et les écouteurs ne bougent pas. Le tas JS ne 
 
 ## 5. Résultats mémoire finaux
 
-Valeurs du 3 décembre 2026 sur le **musée complet** (section 7), parcours de 11 routes (salle, cartel, collection, visites, coulisses, mémoire, pages légales, 404, accueil). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
+Valeurs du 3 décembre 2026 sur le **musée complet** (section 7). Les mesures du 4 décembre avec l'audioguide sont en section 8 (pire valeur de l'onglet : 48,75 Mo, voix en lecture), parcours de 11 routes (salle, cartel, collection, visites, coulisses, mémoire, pages légales, 404, accueil). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
 
 | Mesure | Valeur | Statut |
 |---|---|---|
@@ -283,6 +283,61 @@ Sujet : « le musée des réussites de l'Humanité » de 2006 à 2046 (`docs/def
 Coût mesuré de ces corrections : pire valeur de l'onglet 47,25 → 47,81 Mo (+0,56 Mo), DOM 657 → 760 nœuds, toujours constants.
 
 Lecture honnête : le musée ajoute environ 5 Mo à l'onglet. Il reste sous l'objectif de 50 Mo, mais avec moins de marge (pire valeur mesurée : 47,81 Mo, Chrome headless). La croissance du tas ralentit (+66 Ko sur les 990 dernières navigations) ; elle comprend le cache borné des données (index + 6 salles analysés). Le chiffre officiel d'un Chrome fenêtré reste à relever.
+
+---
+
+## 8. Lecteur audioguide, compatibilité et Vercel (branche `feat/lecteur-audio-et-tests`, 4 décembre 2026)
+
+### Le lecteur et ce qu'il coûte
+
+Le lecteur lit les cartels avec la synthèse vocale du navigateur : **aucun fichier audio** n'est téléchargé ni décodé. Il gère une file d'écoute (salle ou visite entière), la position par phrase et par mot (quand la voix la fournit), la vitesse, le volume, la voix, la lecture aléatoire, la répétition, des raccourcis clavier et un sous-titre de la phrase lue. Les durées sont des estimations (« ≈ ») : la synthèse vocale ne donne pas la durée à l'avance.
+
+| Technique | Pourquoi |
+|---|---|
+| Module chargé au premier « Écouter » (`import()`) | 5,8 Ko Brotli que la plupart des visiteurs ne téléchargent jamais. Vérifié par `check-player.mjs`. |
+| Panneau (file, voix, raccourcis) construit à l'ouverture, vidé à la fermeture | Mesuré : la première version gardait ~480 nœuds cachés pour une file de 7 œuvres. Nœuds DOM avec le lecteur actif : 1248 → 923. |
+| Affichage mis à jour seulement quand une valeur change | Le lecteur se rafraîchit 4 fois par seconde en lecture : la première version recréait les icônes SVG à chaque fois. |
+| Curseur de progression déplacé par `transform` | Plus de recalcul de mise en page à chaque rafraîchissement (la première version animait `left`). |
+| Un écouteur délégué par type d'évènement pour les réglages | 20 → 19 écouteurs JS avec le lecteur actif. |
+| Une seule énonciation vivante, gestionnaires détachés à l'annulation | Rien ne garde l'état d'une phrase abandonnée. |
+| Voix française toujours imposée (`src/js/lib/voices.js`) | Défaut corrigé après essai : sans voix choisie, Chrome sur macOS lisait avec la voix par défaut du système (anglaise). Le lecteur attend la liste des voix, accepte `fr_FR` (Android), préfère une voix de France, et refuse de lire sans voix française (message). Tests : 4 unitaires, 4 dans `check-player.mjs`. |
+| Minuteur d'affichage (250 ms) seulement pendant la lecture | Aucune boucle permanente. |
+| Espace réservé sous la page = hauteur mesurée du lecteur (`ResizeObserver`) | Correction d'un défaut trouvé par les tests : sur un téléphone en paysage, le lecteur cachait la fin de la page. |
+
+### Typographie : trois combinaisons de trop, 2,3 Mo de gagnés
+
+Le musée avait réintroduit trois combinaisons police × graisse × taille (années du titre en mono 25,6 px, étiquettes de formulaire en 600 15 px, texte gras en 700). Ramenées à des combinaisons existantes (18 → 16), sans changement visible notable :
+
+| Mesure (20 cycles de 12 routes, 3 exécutions) | Avant | Après |
+|---|---|---|
+| Onglet, audioguide en lecture | 50,49 à 50,95 Mo | **48,00 à 48,75 Mo** |
+| Onglet, sans audioguide | 48,86 à 49,85 Mo | **46,72 à 47,25 Mo** |
+
+### Essayé et rejeté
+
+| Technique | Mesure | Décision |
+|---|---|---|
+| Sortir les styles du lecteur (8 Ko) de la feuille principale pour les charger avec le lecteur | Sans eux : 49,31 à 49,58 Mo ; avec : 48,86 à 49,85 Mo (3 exécutions chacune) | Aucun effet mesurable : rejeté, la complexité n'en vaut pas la peine. |
+
+### Endurance avec l'audioguide en lecture
+
+| Navigations | Onglet après 1 tour → fin | Nœuds DOM | Écouteurs |
+|---|---|---|---|
+| 240 (20 cycles × 12 routes) | 45,05 → 48,75 Mo (pire des 3 exécutions) | 923, constants | 19, constants |
+| 1200 (100 cycles) | 44,70 → 44,61 Mo | 923, constants | 19, constants |
+
+La voix reste en lecture pendant toutes les navigations (vérifié : état « playing » au départ).
+
+### Tests ajoutés
+
+| Script | Vérifications | Résultat |
+|---|---|---|
+| `scripts/check-player.mjs` | Lecture réelle avec le moteur vocal de Chrome (évènements start/end réels), chaque commande, chaque raccourci, file, aléatoire, répétition, fin de piste réelle, erreurs, voix muette au bout de 10 s, navigateur sans synthèse vocale, voix toujours française (y compris voix chargées en retard, et aucune voix française installée) | 40/40 |
+| `scripts/check-responsive.mjs` | 12 pages × 8 tailles d'écran (320 px à 1920 px, paysage, tablettes, tactile simulé) : débordement, texte ≥ 12 px, cibles tactiles ≥ 24 px, menu, lecteur | 513/513 |
+| `scripts/check-ui.mjs` | + exactitude de la page Mémoire, cas limites, partage | 89/89 |
+| `test/vercel.test.mjs` | En-têtes Vercel identiques à ceux du serveur, règles de réécriture | 3/3 |
+
+Non testé : Safari et Firefox (pas d'automatisation disponible sur la machine), vrais lecteurs d'écran.
 
 ---
 

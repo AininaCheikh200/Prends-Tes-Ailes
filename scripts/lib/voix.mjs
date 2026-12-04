@@ -51,3 +51,25 @@ export function manifestProblems(manifest, oeuvres, hasMp3) {
   }
   return out;
 }
+
+/**
+ * A key as pasted into a terminal or .env can carry invisible bracketed-paste codes, a line break or
+ * quotes: ElevenLabs then answers 401. Returns the key without them.
+ */
+export const cleanSecret = (v) =>
+  String(v ?? '')
+    // eslint-disable-next-line no-control-regex -- removing terminal control codes is the point
+    .replace(/\x1b\[20[01]~/g, '')
+    // eslint-disable-next-line no-control-regex -- same
+    .replace(/[\x00-\x1f\x7f]/g, '')
+    .trim()
+    .replace(/^(['"])(.*)\1$/, '$2')
+    .trim();
+
+/** What a 401 can say about the key without showing it: its length, and a key pasted several times. */
+export function describeKey(key) {
+  const times = key.split('sk_').length - 1;
+  let text = `Clé lue dans .env : ${key.length} caractères, commence par « sk_ » : ${key.startsWith('sk_') ? 'oui' : 'non'}.`;
+  if (times > 1) text += `\nElle semble collée ${times} fois : relancez la saisie et collez-la une seule fois.`;
+  return text;
+}

@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { oeuvres } from '../content/musee.mjs';
 import { trackText } from '../src/js/lib/track-text.js';
-import { MODEL, sentenceStarts, trackHash } from './lib/voix.mjs';
+import { MODEL, cleanSecret, describeKey, sentenceStarts, trackHash } from './lib/voix.mjs';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const AUDIO = path.join(ROOT, 'src/audio');
@@ -33,11 +33,23 @@ try {
 } catch {
   // no .env: the variables may come from the environment
 }
-const key = process.env.ELEVENLABS_API_KEY?.trim();
-const voice = process.env.ELEVENLABS_VOICE_ID?.trim();
+const key = cleanSecret(process.env.ELEVENLABS_API_KEY);
+const voice = cleanSecret(process.env.ELEVENLABS_VOICE_ID);
 if (!key) {
   console.error('Ajoutez ELEVENLABS_API_KEY=… dans le fichier .env à la racine du projet (il n’est pas versionné).');
   process.exit(1);
+}
+
+/** fetch() that explains a network failure in French instead of crashing. */
+async function call(url, options) {
+  try {
+    return await fetch(url, options);
+  } catch (err) {
+    console.error(
+      `Impossible de joindre api.elevenlabs.io (${err.cause?.code ?? err.message}). Vérifiez la connexion Internet, puis relancez.`,
+    );
+    process.exit(1);
+  }
 }
 
 /** Message of an API error, without anything from the request (never the key). */
@@ -48,11 +60,15 @@ async function apiError(res) {
     const j = JSON.parse(body);
     detail = j.detail?.message ?? j.detail?.status ?? (typeof j.detail === 'string' ? j.detail : detail);
   } catch {}
-  return `ElevenLabs a répondu ${res.status} : ${detail}`;
+  let msg = `ElevenLabs a répondu ${res.status} : ${detail}`;
+  // Describe the key without showing it: enough to spot a truncated or wrong paste.
+  if (res.status === 401)
+    msg += `\n${describeKey(key)}\nRecopiez-la depuis elevenlabs.io (Developers › API Keys) ; elle doit avoir les droits « Text to Speech » et « Voices » (lecture).`;
+  return msg;
 }
 
 if (args.includes('--voices')) {
-  const res = await fetch(`${API}/v2/voices?page_size=100`, { headers: { 'xi-api-key': key } });
+  const res = await call(`${API}/v2/voices?page_size=100`, { headers: { 'xi-api-key': key } });
   if (!res.ok) {
     console.error(await apiError(res));
     process.exit(1);
@@ -103,7 +119,7 @@ for (const o of oeuvres) {
     continue;
   }
   process.stdout.write(`${o.id} (${text.length} caractères)… `);
-  const res = await fetch(
+  const res = await call(
     `${API}/v1/text-to-speech/${encodeURIComponent(voice)}/with-timestamps?output_format=${FORMAT}`,
     {
       method: 'POST',

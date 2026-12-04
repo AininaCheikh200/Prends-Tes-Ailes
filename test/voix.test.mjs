@@ -84,3 +84,23 @@ test('manifestProblems: sentence times that no longer match the splitter are rep
   assert.equal(p.length, 1);
   assert.match(p[0], /philae/);
 });
+
+import { cleanSecret } from '../scripts/lib/voix.mjs';
+
+test('cleanSecret: removes what a terminal paste can add around a key', () => {
+  assert.equal(cleanSecret('\x1b[200~sk_abc123\x1b[201~'), 'sk_abc123'); // bracketed paste
+  assert.equal(cleanSecret('  "sk_abc123"\r\n'), 'sk_abc123'); // quotes, line break
+  assert.equal(cleanSecret("'sk_abc123'"), 'sk_abc123');
+  assert.equal(cleanSecret('sk_abc123'), 'sk_abc123'); // a clean key is unchanged
+  assert.equal(cleanSecret(undefined), '');
+});
+
+import { describeKey } from '../scripts/lib/voix.mjs';
+
+test('describeKey: says the length and spots a key pasted several times, never shows it', () => {
+  const one = `sk_${'a1'.repeat(24)}`;
+  assert.match(describeKey(one), /51 caractères/);
+  assert.doesNotMatch(describeKey(one), /plusieurs fois/);
+  assert.match(describeKey(one.repeat(3)), /153 caractères.*collée 3 fois/s);
+  assert.ok(!describeKey(one.repeat(3)).includes('a1a1'));
+});

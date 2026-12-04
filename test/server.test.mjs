@@ -34,6 +34,8 @@ before(async () => {
   const js = 'export const x = 1;'.repeat(50);
   await writeFile(path.join(root, 'js', 'app-ABCDEFGH.js'), js);
   await writeFile(path.join(root, 'js', 'app-ABCDEFGH.js.br'), zlib.brotliCompressSync(js));
+  await mkdir(path.join(root, 'audio'), { recursive: true });
+  await writeFile(path.join(root, 'audio', 'x.mp3'), Buffer.from(Array.from({ length: 1000 }, (_, i) => i % 256)));
   server = createServer({ root, production: true, rateLimit: 40 });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   port = server.address().port;
@@ -104,6 +106,41 @@ test('only GET and HEAD are allowed; HEAD has no body', async () => {
   const h = await req('/', { method: 'HEAD' });
   assert.equal(h.status, 200);
   assert.equal(h.body.length, 0);
+});
+
+test('mp3: served as audio/mpeg, whole file without Range, Accept-Ranges announced', async () => {
+  const r = await req('/audio/x.mp3');
+  assert.equal(r.status, 200);
+  assert.equal(r.headers['content-type'], 'audio/mpeg');
+  assert.equal(r.headers['accept-ranges'], 'bytes');
+  assert.equal(r.body.length, 1000);
+});
+
+test('Range: a slice of the file with 206 and Content-Range, security headers kept', async () => {
+  const a = await req('/audio/x.mp3', { headers: { range: 'bytes=0-99' } });
+  assert.equal(a.status, 206);
+  assert.equal(a.headers['content-range'], 'bytes 0-99/1000');
+  assert.equal(a.headers['content-length'], '100');
+  assert.equal(a.body.length, 100);
+  assert.equal(a.body[99], 99);
+  assert.match(a.headers['content-security-policy'], /default-src 'self'/);
+  const b = await req('/audio/x.mp3', { headers: { range: 'bytes=900-' } });
+  assert.equal(b.status, 206);
+  assert.equal(b.headers['content-range'], 'bytes 900-999/1000');
+  assert.equal(b.body.length, 100);
+  const c = await req('/audio/x.mp3', { headers: { range: 'bytes=-10' } });
+  assert.equal(c.headers['content-range'], 'bytes 990-999/1000');
+  assert.equal(c.body.length, 10);
+  const d = await req('/audio/x.mp3', { headers: { range: 'bytes=950-5000' } });
+  assert.equal(d.headers['content-range'], 'bytes 950-999/1000');
+});
+
+test('Range: unsatisfiable or malformed ranges are 416 with the file size', async () => {
+  for (const range of ['bytes=2000-', 'bytes=abc', 'bytes=50-10', 'bytes=0-1,5-9']) {
+    const r = await req('/audio/x.mp3', { headers: { range } });
+    assert.equal(r.status, 416, range);
+    assert.equal(r.headers['content-range'], 'bytes */1000', range);
+  }
 });
 
 test('rate limiting returns 429 with Retry-After', async () => {

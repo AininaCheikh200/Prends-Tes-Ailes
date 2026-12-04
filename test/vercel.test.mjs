@@ -22,3 +22,9 @@ test('SPA rewrite: app routes go to index.html, files (with a dot) are never rew
   for (const p of ['/js/app-ABC.js', '/data/musee/index.json', '/favicon.svg', '/missing.png'])
     assert.ok(!re.test(p), p);
 });
+
+test('audio files: cached 1 hour like the data, same as the server for non-hashed files', () => {
+  const block = vercel.headers.find((h) => h.source === '/audio/(.*)');
+  assert.ok(block, 'an /audio/(.*) header block exists');
+  assert.deepEqual(block.headers, [{ key: 'Cache-Control', value: 'public, max-age=3600' }]);
+});

@@ -83,6 +83,8 @@ const fileFailed = new Set(); // track ids whose file failed in this session: sy
 let audio = null; // one <audio> element, never in the DOM, created on first use
 let fileTrack = ''; // id of the track loaded in `audio`
 let mode = 'speech'; // engine of the reading in progress: 'speech' | 'file'
+const RELEASE_AFTER = 5000; // ms of pause before the file and its decoder are released
+let idleRelease = 0;
 
 /** Called once by listen.js with src/data/voix.json (absent file: the museum voice is not offered). */
 export function setManifest(m) {
@@ -323,6 +325,10 @@ function setStatus(s, error = '') {
   state.error = error;
   clearInterval(uiTimer);
   uiTimer = s === 'playing' ? setInterval(notify, 250) : 0;
+  // Paused, ended or stopped on an error for a few seconds: free Chrome's decoder (~2 MB measured).
+  // The position is kept in characters, so Play reloads the file (HTTP cache) at the same place.
+  clearTimeout(idleRelease);
+  idleRelease = fileTrack && s !== 'playing' && s !== 'loading' ? setTimeout(releaseFile, RELEASE_AFTER) : 0;
   notify();
 }
 

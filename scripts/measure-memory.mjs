@@ -31,7 +31,10 @@ const PORT = arg('port', new URL(URL_).port || '80');
 const HEADED = process.argv.includes('--headed');
 const REDUCED = process.argv.includes('--reduced-motion');
 // --audio: start a room playlist in the audioguide first, so the player (and the voice) stay active during the cycles.
-const AUDIO = process.argv.includes('--audio');
+// --audio=stopped: same, then pause it (the player stays open): memory kept after listening.
+const AUDIO_ARG = process.argv.find((a) => a === '--audio' || a.startsWith('--audio='));
+const AUDIO = Boolean(AUDIO_ARG);
+const AUDIO_STOPPED = AUDIO_ARG === '--audio=stopped';
 
 const MB = (b) => (b / 1048576).toFixed(2);
 
@@ -55,7 +58,9 @@ async function rendererFootprints() {
           encoding: 'utf8',
         });
         const m = txt.match(/Footprint:\s*(\d+)\s*B/i) ?? txt.match(/(\d+)\s*B\s*\(/);
-        if (m) out.push({ pid: p.id, bytes: Number(m[1]) });
+        // RSS too, only to explain differences between tools: it includes shared pages (libraries, fonts).
+        const rss = Number(execFileSync('ps', ['-o', 'rss=', '-p', String(p.id)], { encoding: 'utf8' }).trim()) * 1024;
+        if (m) out.push({ pid: p.id, bytes: Number(m[1]), rss });
       } else if (platform() === 'linux') {
         const txt = readFileSync(`/proc/${p.id}/smaps_rollup`, 'utf8');
         out.push({ pid: p.id, bytes: Number(txt.match(/^Pss:\s+(\d+)/m)[1]) * 1024 });
@@ -121,6 +126,13 @@ if (AUDIO) {
     document.querySelector('.room-head .audioguide').click();
     for (let i = 0; i < 60 && document.querySelector('.player')?.dataset.status !== 'playing'; i++) await new Promise((r) => setTimeout(r, 100));
   })()`);
+  if (AUDIO_STOPPED) {
+    await sleep(3000);
+    await evaluate(`(async () => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true }));
+      for (let i = 0; i < 30 && document.querySelector('.player')?.dataset.status === 'playing'; i++) await new Promise((r) => setTimeout(r, 100));
+    })()`);
+  }
   console.log(`audioguide : ${await evaluate("document.querySelector('.player')?.dataset.status ?? 'absent'")}`);
 }
 await cycle();
@@ -131,7 +143,7 @@ results.push(await snapshot(`après ${CYCLES} cycles de plus`));
 const seconds = ((Date.now() - t0) / 1000).toFixed(1);
 
 console.log(
-  `\nURL : ${URL_}   Chrome : ${HEADED ? 'fenêtré' : 'headless'}${REDUCED ? ' (mouvement réduit)' : ''}${AUDIO ? ' (audioguide en lecture)' : ''}   Parcours : ${ROUTES.join(' -> ')}`,
+  `\nURL : ${URL_}   Chrome : ${HEADED ? 'fenêtré' : 'headless'}${REDUCED ? ' (mouvement réduit)' : ''}${AUDIO ? (AUDIO_STOPPED ? ' (audioguide en pause)' : ' (audioguide en lecture)') : ''}   Parcours : ${ROUTES.join(' -> ')}`,
 );
 console.log(`${CYCLES} cycles = ${CYCLES * ROUTES.length} navigations en ${seconds} s\n`);
 const cols = [
@@ -167,6 +179,10 @@ console.log(
 if (end.renderers.length > 1)
   console.log(
     `Processus de rendu mesurés (le plus gros = l'onglet) : ${end.renderers.map((r) => `${r.pid}: ${MB(r.bytes)} Mo`).join(', ')}`,
+  );
+if (end.renderers[0])
+  console.log(
+    `Onglet : empreinte ${MB(end.renderers[0].bytes)} Mo, RSS ${MB(end.renderers[0].rss)} Mo (la RSS compte aussi les pages partagées)`,
   );
 const tab = end.renderers[0]?.bytes ?? 0;
 const srv = end.server?.bytes ?? 0;

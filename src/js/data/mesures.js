@@ -11,9 +11,16 @@ export const reference = {
     target: 50,
     // Shown next to the target when the measured value is above it (docs/memoire.md, section 8).
     over: 'dépassé pendant l’écoute de la voix du musée',
-    how: "empreinte du processus de l'onglet, pire valeur mesurée, voix du musée (MP3) en lecture pendant les navigations ; au-dessus de l'objectif interne, accepté (lecture audio de Chrome : ~2,6 Mo)",
+    // Shown under "Comment lire ces chiffres" on /memoire: what the figure is, and why a live reading differs.
+    what: "«&nbsp;Empreinte mémoire&nbsp;» du processus de l'onglet&nbsp;: la colonne du même nom dans le Gestionnaire de tâches de Chrome, «&nbsp;Mémoire&nbsp;» dans le Moniteur d'activité de macOS. Pire valeur de 3 exécutions, après 240 navigations avec la voix du musée en lecture&nbsp;: un plafond, pas une valeur typique.",
+    yours:
+      "Il montre l'empreinte de votre onglet à cet instant, dans votre Chrome (fenêtre visible, version, extensions). Elle change de quelques Mo selon la page, le son et l'exécution&nbsp;: un relevé ponctuel sous la valeur de référence est normal.",
   },
-  server: { value: 62, target: 100, how: 'RSS du serveur (--lite-mode) après 9000 requêtes, pire de 3 exécutions' },
+  server: {
+    value: 62,
+    target: 100,
+    what: "RSS (mémoire résidente) du processus Node.js lancé avec <code>--lite-mode</code>, après 9000 requêtes, pire de 3 exécutions. La RSS compte aussi les pages partagées avec le système (bibliothèques)&nbsp;: c'est un majorant.",
+  },
   // Leak test runs with the audioguide playing: tab footprint after 1 warm-up cycle, then after N more navigations.
   endurance: [
     { navigations: 240, before: 50.08, after: 54.75, nodes: [925, 926] },

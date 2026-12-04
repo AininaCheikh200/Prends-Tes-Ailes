@@ -1244,6 +1244,15 @@ code {
     align-items: start;
   }
 }
+.lecture {
+  margin-top: var(--s5);
+}
+.lecture h3 {
+  margin-bottom: var(--s4);
+}
+.lecture dl {
+  margin-bottom: 0;
+}
 .endurance {
   display: grid;
   gap: var(--s5);
@@ -1808,13 +1817,14 @@ code {
 .frise-dot.tip-end a:focus-visible .frise-tip {
   transform: translate(0, 0);
 }
-.frise-dots.is-intro .frise-dot {
-  animation: dot-in 0.45s var(--ease-out) backwards;
+/* Intro: the timeline unfolds from 2006 to 2046 in one left-to-right sweep. A single animated element:
+   the previous version animated each of the 37 dots and left ~5 MB in the tab (docs/memoire.md). */
+.frise-dots.is-intro {
+  animation: frise-sweep 1.2s var(--ease-out) 0.3s backwards;
 }
-@keyframes dot-in {
+@keyframes frise-sweep {
   from {
-    opacity: 0;
-    transform: translateY(-0.75rem);
+    clip-path: inset(-3rem 100% -3rem 0);
   }
 }
 .frise-today {

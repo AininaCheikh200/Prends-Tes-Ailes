@@ -40,12 +40,12 @@ export default function mount(root, { signal }) {
       <section>
         <h2 id="audioguide">Audioguide</h2>
         <ul>
-          <li>Chaque œuvre, chaque salle et chaque visite peut être écoutée. La lecture utilise la synthèse vocale de votre navigateur : aucun fichier audio n’est téléchargé par le site et rien ne démarre sans que vous appuyiez sur « Écouter ».</li>
+          <li>Chaque œuvre, chaque salle et chaque visite peut être écoutée. Elles sont lues par la « voix du musée », une voix française enregistrée à l’avance avec ElevenLabs et servie par notre site : la même voix dans tous les navigateurs. Rien ne démarre sans que vous appuyiez sur « Écouter ».</li>
           <li>La phrase en cours de lecture est affichée sous le lecteur, pour suivre le texte des yeux.</li>
           <li>Vitesse (0,75 à 2 fois), volume, choix de la voix française et file d’écoute sont réglables à tout moment.</li>
           <li>Si votre navigateur ne propose pas de synthèse vocale, les boutons d’écoute ne sont pas affichés.</li>
-          <li>Le texte est toujours lu par une voix française. Si aucune n’est installée sur votre appareil, l’audioguide l’indique au lieu de lire le français avec une voix étrangère.</li>
-          <li>Dans Chrome, la voix « Google français » (en ligne) est choisie en priorité : nous avons constaté qu’un Chrome ouvert depuis longtemps peut lire avec la voix anglaise du système, quelle que soit la voix française demandée. Sans connexion, l’audioguide passe tout seul à une voix de l’appareil.</li>
+          <li>Si un enregistrement ne peut pas être chargé, ou si vous choisissez une autre voix dans le lecteur, le texte est lu par la synthèse vocale de votre navigateur, toujours avec une voix française. Si aucune n’est installée sur votre appareil, l’audioguide l’indique au lieu de lire le français avec une voix étrangère.</li>
+          <li>Dans ce cas, Chrome utilise en priorité sa voix « Google français » (en ligne) : nous avons constaté qu’un Chrome ouvert depuis longtemps peut lire avec la voix anglaise du système, quelle que soit la voix française demandée. Sans connexion, l’audioguide passe tout seul à une voix de l’appareil.</li>
         </ul>
       </section>
       <section>
@@ -58,7 +58,7 @@ export default function mount(root, { signal }) {
         <ul>
           <li>Safari (macOS et iPhone) et Firefox.</li>
           <li>Un vrai lecteur d’écran (VoiceOver, NVDA, TalkBack). Les commandes ont des noms accessibles, mais nous ne l’avons pas vérifié en conditions réelles.</li>
-          <li>Les durées de l’audioguide sont des estimations, signalées par « ≈ » : la synthèse vocale ne donne pas la durée à l’avance.</li>
+          <li>Avec la synthèse vocale du navigateur, les durées sont des estimations, signalées par « ≈ » : elle ne donne pas la durée à l’avance. Avec la voix du musée, elles sont exactes.</li>
         </ul>
       </section>
       <section>

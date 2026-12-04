@@ -29,6 +29,7 @@ export default function mount(root, { signal }) {
       <section>
         <h2 id="propriete">Propriété intellectuelle</h2>
         <p>Le code source, les textes, le logo et les icônes de ce site ont été réalisés par l'équipe NightShift.</p>
+        <p>La voix de l'audioguide (« voix du musée ») a été générée avec ElevenLabs à partir de nos textes.</p>
         <p>Le site utilise les polices déjà installées sur votre appareil et ne télécharge aucune police externe. Les éventuels contenus de tiers seront crédités à l'endroit où ils apparaissent, avec leur licence.</p>
       </section>`,
   });

@@ -3075,3 +3075,9 @@ body.has-player {
     opacity: 0.5;
   }
 }
+.share-note {
+  flex-basis: 100%;
+}
+.share-note:empty {
+  display: none;
+}

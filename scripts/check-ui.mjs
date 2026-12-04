@@ -349,6 +349,50 @@ check(
 );
 await setViewport(1280, 800, false);
 
+// Share button: clipboard (desktop), system share sheet (phones), and the fallback message.
+await s('Browser.grantPermissions', {
+  origin: new URL(BASE).origin,
+  permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'],
+}).catch(() => {});
+await page.navigate(BASE + '/oeuvre/dart');
+await waitH1('Pousser un astéroïde');
+await evaluate('delete Navigator.prototype.share');
+await evaluate(
+  "[...document.querySelectorAll('.cartel-actions button')].find(b => b.textContent.includes('Partager')).click()",
+);
+await sleep(300);
+const copied = await evaluate(
+  "(async () => ({ label: [...document.querySelectorAll('.cartel-actions button')].find(b => b.textContent.includes('Lien copié'))?.textContent.trim(), clip: await navigator.clipboard.readText() }))()",
+);
+check(
+  'partager (ordinateur) : lien copié dans le presse-papiers',
+  copied.label === 'Lien copié' && copied.clip.endsWith('/oeuvre/dart'),
+  JSON.stringify(copied),
+);
+await evaluate(
+  'navigator.share = (d) => { window.__shared = d; return Promise.resolve(); }; navigator.canShare = () => true;',
+);
+await sleep(2700);
+await evaluate(
+  "[...document.querySelectorAll('.cartel-actions button')].find(b => b.textContent.includes('Partager')).click()",
+);
+await sleep(200);
+const shared = await evaluate('window.__shared');
+check(
+  'partager (téléphone) : feuille de partage du système avec titre et lien',
+  shared?.url?.endsWith('/oeuvre/dart') && /Pousser un astéroïde/.test(shared.title),
+  JSON.stringify(shared),
+);
+await evaluate(
+  "delete navigator.share; navigator.share = undefined; navigator.clipboard.writeText = () => Promise.reject(new Error('refusé'));",
+);
+await evaluate(
+  "[...document.querySelectorAll('.cartel-actions button')].find(b => b.textContent.includes('Partager')).click()",
+);
+await sleep(200);
+const fallback = await evaluate("document.querySelector('.share-note').textContent");
+check('partager impossible : l’adresse est affichée pour la copier', /oeuvre\/dart/.test(fallback), fallback);
+
 // 9b. « Mesurer » page: displayed values match the browser's own numbers; edge cases.
 const withScript = async (source, fn) => {
   const { identifier } = await s('Page.addScriptToEvaluateOnNewDocument', { source });

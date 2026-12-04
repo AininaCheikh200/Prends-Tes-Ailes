@@ -1,6 +1,6 @@
 // One exhibit, presented as a museum label ("cartel"): year, title, who, text, audio guide,
 // the tours it belongs to, and the previous/next exhibit of the same room.
-import { svg, arrowLeft, arrowRight } from '../lib/icons.js';
+import { svg, arrowLeft, arrowRight, share, check } from '../lib/icons.js';
 import { getOeuvre } from '../lib/musee-data.js';
 import { el, picto, badge, stateMessage } from '../lib/musee-ui.js';
 import { listenControls, trackFromOeuvre } from '../lib/listen.js';
@@ -71,6 +71,41 @@ export default async function mount(root, { signal, params }) {
   const actions = el('div', 'cartel-actions');
   const listen = listenControls({ getTracks: () => [trackFromOeuvre(o, salle.nom)], id: o.id, signal });
   if (listen) actions.append(listen);
+
+  // Share: the system share sheet where available (phones), otherwise copy the link.
+  const shareBtn = el('button', 'btn btn-secondary');
+  shareBtn.type = 'button';
+  shareBtn.innerHTML = `${svg(share)} Partager`;
+  const shareNote = el('p', 'field-hint share-note');
+  shareNote.setAttribute('role', 'status');
+  let shareTimer = 0;
+  shareBtn.addEventListener(
+    'click',
+    async () => {
+      const url = `${location.origin}/oeuvre/${o.id}`;
+      const data = { title: `${o.titre} · Le musée du futur`, text: o.resume, url };
+      clearTimeout(shareTimer);
+      try {
+        if (navigator.share && navigator.canShare?.(data) !== false) {
+          await navigator.share(data);
+          shareNote.textContent = '';
+          return;
+        }
+        await navigator.clipboard.writeText(url);
+        shareBtn.innerHTML = `${svg(check)} Lien copié`;
+        shareNote.textContent = 'Le lien de ce cartel est dans votre presse-papiers.';
+        shareTimer = setTimeout(() => {
+          if (!signal.aborted) shareBtn.innerHTML = `${svg(share)} Partager`;
+        }, 2500);
+      } catch (err) {
+        if (signal.aborted || err?.name === 'AbortError') return; // the visitor closed the share sheet
+        shareNote.textContent = `Copie impossible ici : sélectionnez l’adresse ${url}`;
+      }
+    },
+    { signal },
+  );
+  signal.addEventListener('abort', () => clearTimeout(shareTimer), { once: true });
+  actions.append(shareBtn, shareNote);
 
   const aside = el('aside', 'cartel-aside');
   aside.append(picto(salle.picto, 'room-picto room-picto--lg'));

@@ -103,6 +103,17 @@ export default function mount(root, { signal }) {
             <p class="endurance-legend" aria-hidden="true"><span><i class="key-start"></i>après 1 tour</span><span><i class="key-fill"></i>après N navigations</span><span><i class="key-target"></i>objectif 50 Mo</span></p>
           </div>
         </div>
+        <div class="card prose lecture">
+          <h3>Comment lire ces chiffres</h3>
+          <dl>
+            <div><dt>Onglet Chrome</dt><dd>${reference.tab.what}</dd></div>
+            <div><dt>Votre Gestionnaire de tâches</dt><dd>${reference.tab.yours}</dd></div>
+            <div><dt>Serveur Node.js</dt><dd>${reference.server.what}</dd></div>
+            <div><dt>Total</dt><dd>Onglet + serveur&nbsp;: deux processus distincts, rien n'est compté deux fois. Les processus communs de Chrome (fenêtre, GPU, réseau) ne sont pas comptés&nbsp;: ils existent sans le site et servent tous les onglets.</dd></div>
+            <div><dt>Unités</dt><dd>1&nbsp;Mo = 1&nbsp;048&nbsp;576 octets, comme le Gestionnaire de tâches de Chrome, qui compte en Ko de 1024 octets.</dd></div>
+            <div><dt>Haut de cette page</dt><dd>Le tas JavaScript et le bouton «&nbsp;Mesurer&nbsp;» ne voient que la mémoire JavaScript et DOM de la page, une petite partie de l'empreinte de l'onglet (le reste&nbsp;: moteur de rendu, polices, images décodées, son).</dd></div>
+          </dl>
+        </div>
       </section>
     </div>
   `;

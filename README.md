@@ -97,7 +97,7 @@ node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 | `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
 | `npm run diagrams` | Régénère les diagrammes de `docs/architecture.md` (mermaid-cli requis : `npm i -g @mermaid-js/mermaid-cli`) |
 | `node scripts/check-ui.mjs` | 89 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, exactitude de la page Mémoire, partage, erreurs console et CSP |
-| `node scripts/check-player.mjs` | 55 vérifications de l'audioguide avec le vrai moteur vocal de Chrome : chaque commande, raccourci, file, erreurs |
+| `node scripts/check-player.mjs` | 57 vérifications de l'audioguide avec le vrai moteur vocal de Chrome : chaque commande, raccourci, file, erreurs |
 | `node scripts/check-responsive.mjs` | 513 vérifications : 12 pages × 8 tailles d'écran (320 à 1920 px, tactile simulé), lecteur ouvert |
 
 ## Docker
@@ -147,13 +147,14 @@ src/                 site (servi tel quel en développement)
   js/lib/            api.js (pagination + cache LRU), paginated-list.js, picture.js, bounded-cache.js,
                      icons.js, reveal.js (révélation unique), budget.js (jauge), doc.js (pages légales), nav-log.js
   js/data/mesures.js mesures de référence affichées sur le site (copiées de docs/memoire.md)
-  js/lib/musee-*.js  données du musée (cache borné) et briques d'interface ; audioguide.js
+  js/lib/musee-*.js  données du musée (cache borné) et briques d'interface
+  js/lib/listen.js   bouton « Écouter » ; charge player.js (audioguide) au premier clic, avec voices.js et track-text.js
   data/musee/        GÉNÉRÉ par npm run data : index.json + un fichier par salle
 content/musee.mjs    contenu du musée : source unique
   img/               images générées par optimize-images (+ images.js)
 assets/              images sources
 server/              serveur statique sans dépendance + rate limiter
-scripts/             build, optimize-images, measure-memory, measure.md
+scripts/             build, optimize-images, measure-memory, measure-suite, measure-server, measure.md
 docs/memoire.md      techniques, protocole et mesures mémoire
 test/                tests node:test
 ```

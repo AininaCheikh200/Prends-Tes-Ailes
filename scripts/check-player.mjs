@@ -475,6 +475,26 @@ check(
   p1.paused && Math.abs(p2.t - p1.t) < 0.05,
   `${p1.t.toFixed(2)} → ${p2.t.toFixed(2)}`,
 );
+// A long pause frees Chrome's decoder (~2 MB measured); Play reloads the file at the same place.
+await sleep(5600);
+const r1 = await audio();
+st = await state();
+check(
+  'voix du musée : pause prolongée, le fichier est libéré (décodeur rendu), le lecteur reste en pause',
+  r1.src === '' && st.status === 'paused',
+  `src « ${r1.src} » · ${st.status}`,
+);
+await key('k');
+st = await waitFor((v) => v.status === 'playing', 8000);
+await sleep(300);
+const r2 = await audio();
+check(
+  'voix du musée : reprise après libération, même fichier, au même endroit',
+  st?.status === 'playing' && r2.src.includes(`/audio/${espace[0].id}.mp3`) && r2.t > p1.t - 1.2 && r2.t < p1.t + 1,
+  `${r2.src} à ${r2.t.toFixed(2)} s (pause à ${p1.t.toFixed(2)} s)`,
+);
+await key('k');
+await sleep(300);
 await evaluate(
   "(() => { const s = document.querySelector('[data-p=slider]'); s.focus(); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); })()",
 );

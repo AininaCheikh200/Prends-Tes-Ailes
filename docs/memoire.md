@@ -368,6 +368,62 @@ La voix reste en lecture pendant toutes les navigations (vérifié : état « pl
 
 Non testé : Safari et Firefox (pas d'automatisation disponible sur la machine), vrais lecteurs d'écran.
 
+## 9. Allègement et lecture des chiffres (branche `perf/allegement`, 4 décembre 2026)
+
+### Pourquoi le tableau de bord affichait 54,8 Mo quand Chrome montrait ~52 Mo
+
+Les deux chiffres sont la même grandeur (l'empreinte du processus de l'onglet, `phys_footprint` sur macOS, en Mo de 1 048 576 octets), mais pas le même moment :
+
+| | Tableau de bord (`src/js/data/mesures.js`) | Gestionnaire de tâches de Chrome |
+|---|---|---|
+| Quand | Valeur figée, mesurée une fois | En direct, à l'instant où on regarde |
+| Scénario | Pire de 3 exécutions, après 240 navigations, voix du musée en lecture | La page ouverte, avec ou sans son |
+| Chrome | Headless, profil vide | Fenêtre visible, extensions, onglets voisins |
+
+Le site affichait 54,8 Mo sans dire que c'était un plafond : l'explication existait dans `mesures.js` (`how`) mais n'était affichée nulle part. Elle l'est maintenant, sous « Comment lire ces chiffres » (page Mémoire) : ce que mesure chaque chiffre, pourquoi un relevé en direct est en général plus bas, pourquoi la RSS du serveur est un majorant, pourquoi rien n'est compté deux fois, l'unité, et ce que couvrent les mesures en direct du haut de page (JavaScript et DOM seulement, ~1 à 2 Mo de l'empreinte). La jauge dit « Pires valeurs mesurées ». Les chiffres affichés n'ont pas été changés pour coller à un relevé.
+
+Autres écarts mesurés : la RSS du processus de l'onglet (128 à 169 Mo) compte les bibliothèques partagées de Chrome, d'où un chiffre ~3 fois plus haut que l'empreinte ; d'une exécution à l'autre l'empreinte varie de 3 à 5 Mo, d'où les médianes sur 5 exécutions ci-dessous. Non mesuré : l'écart entre Chrome headless et Chrome en fenêtre (`measure-suite.mjs --headed` existe, pas encore lancé).
+
+### Ce qui a changé
+
+| Changement | Effet mesuré |
+|---|---|
+| Frise de l'accueil : une seule animation (balayage `clip-path` de 2006 à 2046) au lieu d'une animation par point (37) | Chargement initial : **36,10 → 30,89 Mo** (médiane). Les 37 animations laissaient ~5 Mo dans l'onglet. |
+| Lecteur : après 5 s de pause (ou à la fin, ou sur erreur), le fichier audio est libéré (`removeAttribute('src')` + `load()`), Lecture le recharge depuis le cache HTTP à la même position | Voix en pause, après 20 cycles : **52,89 → 50,81 Mo** (médiane). Vérifié par 2 nouvelles vérifications de `check-player.mjs` (57/57). Limite : après libération, les touches multimédia du système ne relancent plus la lecture. |
+
+### Avant / après (Chrome 158 headless, build de production, 5 exécutions, 20 cycles du parcours complet, médiane et étendue)
+
+| Scénario | État | Avant | Après |
+|---|---|---|---|
+| Navigation | chargement initial | 36,10 (35,72 à 36,28) | **30,89** (30,78 à 31,27) |
+| Navigation | après 1 cycle | 43,89 (43,60 à 44,13) | **42,41** (42,16 à 42,66) |
+| Navigation | après 20 cycles | 46,91 (46,74 à 47,33) | 46,70 (46,06 à 46,72) |
+| Voix en lecture | chargement initial | 35,88 (35,64 à 36,35) | **31,06** (30,70 à 31,39) |
+| Voix en lecture | après 1 cycle | 48,22 (48,03 à 48,25) | **47,67** (47,22 à 47,95) |
+| Voix en lecture | après 20 cycles | 51,39 (51,13 à 51,72) | **48,70** (48,53 à 51,56) |
+| Voix arrêtée (pause) | chargement initial | 35,89 (35,60 à 38,39) | **31,33** (30,75 à 31,60) |
+| Voix arrêtée (pause) | après 1 cycle | 48,28 (48,05 à 50,38) | **47,56** (47,35 à 47,75) |
+| Voix arrêtée (pause) | après 20 cycles | 52,89 (50,99 à 53,72) | **50,81** (50,10 à 51,38) |
+
+Nœuds DOM (764, 924 à 926 avec le lecteur) et écouteurs (7, 20 avec le lecteur) identiques avant et après, constants sur 20 cycles : pas de fuite. La RSS du serveur pendant ces mesures : 44 à 45 Mo. « Après 20 cycles » en navigation reste dans le bruit de mesure. Le scénario en mouvement réduit (aucune animation, donc non concerné par la frise) a été mesuré avant (31,42 / 44,30 / 49,94 Mo) mais pas après.
+
+Les valeurs de référence du tableau de bord (54,75 Mo, protocole d'endurance « pire de 3 ») n'ont pas été remesurées avec ce protocole : elles restent celles de la section 8.
+
+### Serveur sous charge soutenue (`scripts/measure-server.mjs`)
+
+Serveur de production (`--max-old-space-size=48 --lite-mode`, code inchangé), 3 exécutions de 9000 requêtes, 20 en parallèle, sur les 78 adresses du build (pages, fichiers, MP3 par plages `Range`), Brotli demandé :
+
+| | RSS | Empreinte (mémoire propre au processus) |
+|---|---|---|
+| Au repos | 53,19 Mo (53,13 à 53,55) | 20,71 Mo (20,58 à 21,02) |
+| Après la charge | 62,22 Mo (60,02 à 68,02) | 28,10 Mo (27,27 à 34,18) |
+
+Débit : 4431 requêtes/s. La RSS compte le binaire Node et les bibliothèques partagées : la mémoire réellement propre au serveur est ~28 Mo. Cette charge (MP3 compris, 20 requêtes simultanées) est plus lourde que celle de la référence (62 Mo) ; le pire, 68,02 Mo, reste sous l'objectif de 100 Mo.
+
+### Non fait sur cette branche
+
+Aucun réglage du serveur (options de Node, Docker) n'a été modifié : aucune variante n'a été mesurée. Non mesuré ou non testé ici : Chrome en fenêtre contre headless, Docker (démon non lancé), un vrai téléphone, le coût restant page par page.
+
 ---
 
 ## Dépendances

@@ -49,6 +49,26 @@ node scripts/measure-memory.mjs --url=http://127.0.0.1:8080 --cycles=100 --reduc
 
 Lecture : entre « après 1 cycle » et « après N cycles », les **nœuds DOM** et les **écouteurs** doivent être identiques, et le tas JS ne doit varier que de quelques dizaines de Ko. Une croissance proportionnelle à N est une fuite.
 
+### Comparer avant et après : médianes sur plusieurs exécutions
+
+Une exécution varie de 3 à 5 Mo. Pour comparer deux versions, lancez la suite, qui répète `measure-memory.mjs` et donne médiane et étendue par scénario (navigation, voix en lecture, voix arrêtée, mouvement réduit) :
+
+```bash
+node scripts/measure-suite.mjs --runs=5 --cycles=20 --scenarios=nav,audio,stopped,reduced
+```
+
+`--audio=stopped` (dans `measure-memory.mjs`) lance la voix puis la met en pause avant les navigations. `--headed` mesure Chrome en fenêtre.
+
+### Serveur sous charge soutenue
+
+Lance son propre serveur de production (mêmes options que `npm start`) sur le port 8199, envoie N requêtes sur toutes les adresses du build et donne la RSS et l'empreinte (macOS) ou la PSS (Linux), au repos et après la charge :
+
+```bash
+node scripts/measure-server.mjs --runs=3 --requests=9000 --concurrency=20
+```
+
+Pour essayer d'autres options de Node : `--node-flags="--max-old-space-size=32 --lite-mode"`.
+
 ## 2. Gestionnaire de tâches de Chrome : chiffre officiel de l'onglet
 
 1. Ouvrir une fenêtre de navigation privée (aucune extension active).

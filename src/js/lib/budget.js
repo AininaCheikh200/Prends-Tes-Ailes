@@ -26,7 +26,7 @@ export function mountBudget(container, { signal, headingLevel = 'p', detailsLink
       <div><dt><span class="swatch swatch-server"></span>Serveur Node.js</dt><dd>${fmt(server.value)} Mo<small>objectif &lt; ${server.target} Mo</small></dd></div>
       <div><dt><span class="swatch swatch-free"></span>Marge restante</dt><dd>${fmt(limit - used)} Mo<small>${Math.round(((limit - used) / limit) * 100)} % de la limite</small></dd></div>
     </dl>
-    <p class="budget-source">Mesuré le ${date}, Chrome headless.${detailsLink ? ' <a href="/memoire#reference">Méthode et détails</a>' : ''}</p>`;
+    <p class="budget-source">Pires valeurs mesurées le ${date}, Chrome headless.${detailsLink ? ' <a href="/memoire#reference">Méthode et détails</a>' : ''}</p>`;
 
   // Widths are data, set through the CSSOM (allowed by our CSP, unlike style="" attributes).
   container.querySelector('.seg-tab').style.width = `${(tab.value / limit) * 100}%`;

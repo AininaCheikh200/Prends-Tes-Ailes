@@ -26,29 +26,13 @@ import {
   keyboard,
 } from './icons.js';
 import { isFrench, pickFrenchVoice } from './voices.js';
+import { sentences } from './track-text.js';
 
 const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
 export const supported = Boolean(synth && typeof SpeechSynthesisUtterance !== 'undefined');
 const MAX_QUEUE = 60;
 const RATES = [0.75, 1, 1.25, 1.5, 2];
 const DEFAULT_CPS = 14; // French speech, characters per second at rate 1, until measured
-
-// ---------- Text -> sentences ----------
-export function sentences(text) {
-  const parts = String(text)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .match(/[^.!?…]+[.!?…]*[»"’)\]]*\s*/g);
-  const out = [];
-  for (const p of parts ?? [String(text)]) {
-    const s = p.trim();
-    if (!s) continue;
-    // Very long sentences are split on ; or : so a single utterance stays short (Chrome cuts long ones).
-    if (s.length > 220) out.push(...s.split(/(?<=[;:])\s+/).filter(Boolean));
-    else out.push(s);
-  }
-  return out.length ? out : [String(text)];
-}
 
 function prepare(t) {
   const chunks = sentences(t.text);

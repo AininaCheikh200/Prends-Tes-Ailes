@@ -2,6 +2,7 @@
 // downloaded the first time a visitor presses one of them, never before.
 import { svg, headphones, listIcon, pause, check } from './icons.js';
 import { el } from './musee-ui.js';
+import { trackText } from './track-text.js';
 
 let loading = null;
 export const loadPlayer = () => (loading ??= import('./player.js'));
@@ -14,7 +15,7 @@ export function trackFromOeuvre(o, salleNom) {
     titre: o.titre,
     sub: `${salleNom ? `${salleNom} · ` : ''}${o.annee}${o.futur ? ' · imaginé' : ''}`,
     href: `/oeuvre/${o.id}`,
-    text: `${o.titre}. ${o.futur ? `Souvenir du futur, imaginé, en ${o.annee}.` : `En ${o.annee}.`} ${o.qui ? `${o.qui}. ` : ''}${o.texte}`,
+    text: trackText(o),
   };
 }
 

@@ -63,14 +63,14 @@
     {
       "file": "index.html",
       "raw": 4125,
-      "gz": 1372,
-      "br": 1122
+      "gz": 1371,
+      "br": 1121
     },
     {
-      "file": "js/app-BCDIYXWO.js",
+      "file": "js/app-3TNMBN2R.js",
       "raw": 5201,
       "gz": 2324,
-      "br": 2029
+      "br": 2027
     },
     {
       "file": "js/chunks/accessibilite-GLVXRPPE.js",
@@ -83,6 +83,12 @@
       "raw": 823,
       "gz": 479,
       "br": 414
+    },
+    {
+      "file": "js/chunks/chunk-5IOMEZWY.js",
+      "raw": 428,
+      "gz": 318,
+      "br": 288
     },
     {
       "file": "js/chunks/chunk-AO7OUAWV.js",
@@ -103,10 +109,10 @@
       "br": 853
     },
     {
-      "file": "js/chunks/chunk-JE7XKQJK.js",
-      "raw": 2093,
-      "gz": 1152,
-      "br": 1020
+      "file": "js/chunks/chunk-KYKV6RE7.js",
+      "raw": 2013,
+      "gz": 1125,
+      "br": 989
     },
     {
       "file": "js/chunks/chunk-QTLWCCVY.js",
@@ -151,10 +157,10 @@
       "br": 667
     },
     {
-      "file": "js/chunks/musee-C534OZ7D.js",
-      "raw": 11287,
-      "gz": 4131,
-      "br": 3730
+      "file": "js/chunks/musee-LS7Z4FKJ.js",
+      "raw": 11315,
+      "gz": 4144,
+      "br": 3746
     },
     {
       "file": "js/chunks/not-found-LLT772HQ.js",
@@ -163,28 +169,28 @@
       "br": 622
     },
     {
-      "file": "js/chunks/oeuvre-ZHSGRO7Y.js",
-      "raw": 3764,
-      "gz": 1862,
-      "br": 1692
+      "file": "js/chunks/oeuvre-5U6UHWKK.js",
+      "raw": 3792,
+      "gz": 1877,
+      "br": 1704
     },
     {
-      "file": "js/chunks/player-XCJU7R4Z.js",
-      "raw": 19017,
-      "gz": 6979,
-      "br": 6385
+      "file": "js/chunks/player-S2AZZBQW.js",
+      "raw": 18781,
+      "gz": 6855,
+      "br": 6275
     },
     {
-      "file": "js/chunks/salle-72ADAR2Z.js",
-      "raw": 2631,
-      "gz": 1311,
-      "br": 1208
+      "file": "js/chunks/salle-NBY2F5QV.js",
+      "raw": 2659,
+      "gz": 1326,
+      "br": 1222
     },
     {
-      "file": "js/chunks/visite-GMHF3N77.js",
-      "raw": 6321,
-      "gz": 2896,
-      "br": 2611
+      "file": "js/chunks/visite-EQZXVVXQ.js",
+      "raw": 6349,
+      "gz": 2909,
+      "br": 2625
     },
     {
       "file": "js/chunks/visites-44QDTJG7.js",

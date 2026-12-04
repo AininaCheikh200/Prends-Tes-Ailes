@@ -1,6 +1,6 @@
 // Pure helpers for the museum voice (scripts/generate-voice.mjs), unit-tested in test/voix.test.mjs.
 import { createHash } from 'node:crypto';
-import { sentences } from '../../src/js/lib/track-text.js';
+import { sentences, trackText } from '../../src/js/lib/track-text.js';
 
 /** ElevenLabs model: documented as the most stable for long-form narration. */
 export const MODEL = 'eleven_multilingual_v2';
@@ -25,4 +25,25 @@ export function sentenceStarts(text, alignment) {
     from = at + s.length;
     return times[at];
   });
+}
+
+/**
+ * Everything that makes the museum voice wrong for the current texts (empty = up to date).
+ * `hasMp3(id)` says whether src/audio/<id>.mp3 exists.
+ */
+export function manifestProblems(manifest, oeuvres, hasMp3) {
+  const byId = new Map(oeuvres.map((o) => [o.id, o]));
+  const out = [];
+  for (const [id, e] of Object.entries(manifest.oeuvres ?? {})) {
+    const o = byId.get(id);
+    if (!o) {
+      out.push(`${id} : œuvre inconnue dans voix.json (lancez npm run voix)`);
+      continue;
+    }
+    const text = trackText(o);
+    if (e.h !== trackHash(text, manifest.voix, manifest.modele) || e.l !== text.length)
+      out.push(`${id} : le texte a changé depuis la voix enregistrée (lancez npm run voix)`);
+    if (!hasMp3(id)) out.push(`${id} : fichier src/audio/${id}.mp3 manquant (lancez npm run voix)`);
+  }
+  return out;
 }

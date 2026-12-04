@@ -32,3 +32,42 @@ test('trackHash: 12 characters, stable, changes with the voice or the text', () 
   assert.notEqual(h, trackHash('Deux.', 'voixA', MODEL));
   assert.equal(MODEL, 'eleven_multilingual_v2');
 });
+
+import { manifestProblems } from '../scripts/lib/voix.mjs';
+import { trackText } from '../src/js/lib/track-text.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { oeuvres } from '../content/musee.mjs';
+
+const o = { id: 'philae', titre: 'Philae', annee: 2014, texte: 'Un atterrisseur.' };
+const entry = (ex, voix = 'v') => ({ h: trackHash(trackText(ex), voix, MODEL), l: trackText(ex).length, d: 2, s: [0] });
+
+test('manifestProblems: up-to-date manifest has no problem', () => {
+  const m = { voix: 'v', modele: MODEL, oeuvres: { philae: entry(o) } };
+  assert.deepEqual(
+    manifestProblems(m, [o], () => true),
+    [],
+  );
+});
+
+test('manifestProblems: a text edited without npm run voix is reported with the exhibit id', () => {
+  const m = { voix: 'v', modele: MODEL, oeuvres: { philae: entry({ ...o, texte: 'Ancien texte.' }) } };
+  const p = manifestProblems(m, [o], () => true);
+  assert.equal(p.length, 1);
+  assert.match(p[0], /philae/);
+  assert.match(p[0], /npm run voix/);
+});
+
+test('manifestProblems: missing MP3 or unknown exhibit is reported', () => {
+  const m = { voix: 'v', modele: MODEL, oeuvres: { philae: entry(o), disparue: entry(o) } };
+  const p = manifestProblems(m, [o], (id) => id !== 'philae');
+  assert.ok(p.some((x) => /philae/.test(x) && /mp3/i.test(x)));
+  assert.ok(p.some((x) => /disparue/.test(x)));
+});
+
+test('the committed museum voice matches the current exhibit texts', () => {
+  const file = new URL('../src/data/voix.json', import.meta.url);
+  if (!existsSync(file)) return; // no museum voice generated yet: the player uses the browser voice
+  const m = JSON.parse(readFileSync(file, 'utf8'));
+  const has = (id) => existsSync(new URL(`../src/audio/${id}.mp3`, import.meta.url));
+  assert.deepEqual(manifestProblems(m, oeuvres, has), []);
+});

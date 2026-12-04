@@ -61,7 +61,7 @@ if (!html.includes('"/js/app.js"') || !html.includes('"/css/main.css"'))
 html = html.replace('"/js/app.js"', `"${appJs}"`).replace('"/css/main.css"', `"${mainCss}"`);
 await writeFile(path.join(DIST, 'index.html'), html);
 
-for (const f of ['favicon.svg', 'robots.txt', 'img', 'data']) {
+for (const f of ['favicon.svg', 'robots.txt', 'img', 'data', 'audio']) {
   if (existsSync(path.join(SRC, f))) await cp(path.join(SRC, f), path.join(DIST, f), { recursive: true });
 }
 

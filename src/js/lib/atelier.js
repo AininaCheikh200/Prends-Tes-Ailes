@@ -102,7 +102,12 @@ export function mountAtelier(container, { signal }) {
         sub: `Votre souvenir du futur · ${annee}`,
         text: `${titre}. Votre souvenir du futur, en ${annee}. ${texte}`,
       };
-      const listen = listenControls({ getTracks: () => [track], id: track.id, label: 'Écouter mon souvenir', signal: exhibitCtrl.signal });
+      const listen = listenControls({
+        getTracks: () => [track],
+        id: track.id,
+        label: 'Écouter mon souvenir',
+        signal: exhibitCtrl.signal,
+      });
       if (listen) card.append(listen);
       card.append(
         el(

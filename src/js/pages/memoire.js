@@ -149,7 +149,7 @@ export default function mount(root, { signal }) {
         c[1].textContent = n.title;
         c[2].firstChild.textContent = n.firstLoad ? 'Téléchargé' : 'Déjà en mémoire';
         if (n.firstLoad) c[2].firstChild.classList.add('tag-new');
-        c[3].textContent = n.firstLoad ? ms(n.loadMs) : '0 ms';
+        c[3].textContent = ms(n.loadMs); // real time, even when the module was already in memory
         c[4].textContent = ms(n.totalMs);
         c[5].textContent = nf0.format(n.elements);
         return tr;
@@ -159,8 +159,12 @@ export default function mount(root, { signal }) {
   };
 
   let fileCount = -1;
+  // The browser keeps at most 250 resource entries by default; past that, new files are not
+  // recorded at all. Say so instead of showing a silently frozen table.
+  let bufferFull = false;
+  performance.addEventListener?.('resourcetimingbufferfull', () => (bufferFull = true), { signal });
   const renderFiles = (nav, res) => {
-    if (res.length === fileCount) return;
+    if (res.length === fileCount && !bufferFull) return;
     fileCount = res.length;
     const boot = nav?.loadEventEnd || Infinity;
     const rows = [];
@@ -171,8 +175,21 @@ export default function mount(root, { signal }) {
     if (nav) groups[0][1].push(['/ (document HTML)', nav.transferSize, nav.decodedBodySize]);
     let tx = nav?.transferSize ?? 0;
     let dec = nav?.decodedBodySize ?? 0;
+    // Same file fetched several times: one row with the count and the summed sizes.
+    const seen = [new Map(), new Map()];
     for (const r of res) {
-      groups[r.startTime <= boot ? 0 : 1][1].push([new URL(r.name).pathname, r.transferSize, r.decodedBodySize]);
+      const g = r.startTime <= boot ? 0 : 1;
+      const name = new URL(r.name).pathname;
+      const row = seen[g].get(name);
+      if (row) {
+        row[1] += r.transferSize;
+        row[2] += r.decodedBodySize;
+        row[3] += 1;
+      } else {
+        const fresh = [name, r.transferSize, r.decodedBodySize, 1];
+        seen[g].set(name, fresh);
+        groups[g][1].push(fresh);
+      }
       tx += r.transferSize;
       dec += r.decodedBodySize;
     }
@@ -183,14 +200,21 @@ export default function mount(root, { signal }) {
       g.innerHTML = '<td colspan="3"></td>';
       g.cells[0].textContent = `${label} · ${files.length} fichier${files.length > 1 ? 's' : ''}`;
       rows.push(g);
-      for (const [name, t, d] of files) {
+      for (const [name, t, d, n = 1] of files) {
         const tr = document.createElement('tr');
         tr.innerHTML = '<td><code></code></td><td class="num"></td><td class="num"></td>';
-        tr.cells[0].firstChild.textContent = name;
+        tr.cells[0].firstChild.textContent = n > 1 ? `${name} (× ${n})` : name;
         tr.cells[1].textContent = t === 0 && d > 0 ? 'cache' : sizeText(t);
         tr.cells[2].textContent = sizeText(d);
         rows.push(tr);
       }
+    }
+    if (bufferFull || res.length >= 250) {
+      const full = document.createElement('tr');
+      full.className = 'group';
+      full.innerHTML = '<td colspan="3"></td>';
+      full.cells[0].textContent = `Limite du navigateur atteinte (${res.length} entrées) : les fichiers suivants ne sont plus comptés.`;
+      rows.push(full);
     }
     el.files.replaceChildren(...rows);
     el.totXfer.textContent = sizeText(tx);
@@ -216,7 +240,10 @@ export default function mount(root, { signal }) {
     const [xv, xu] = size(xfer);
     el.xfer.textContent = xv;
     el.xferUnit.textContent = xu;
-    if (xfer === 0) el.xferNote.textContent = 'Tout vient du cache du navigateur.';
+    el.xferNote.textContent =
+      xfer === 0
+        ? 'Tout vient du cache du navigateur.'
+        : 'Document et fichiers, compressés, depuis l’ouverture de l’onglet.';
 
     renderFiles(nav, res);
     renderJournal();
@@ -273,7 +300,7 @@ export default function mount(root, { signal }) {
     setNote(
       crossOriginIsolated
         ? 'Indisponible dans ce navigateur. Utilisez Chrome ou Edge de bureau.'
-        : 'Indisponible : la page doit être servie avec les en-têtes COOP et COEP (server/server.mjs).',
+        : 'Indisponible ici : cette mesure exige que le site soit isolé (en-têtes de sécurité COOP et COEP), ce que cet hébergement ne fait pas.',
     );
   } else {
     el.measure.addEventListener(

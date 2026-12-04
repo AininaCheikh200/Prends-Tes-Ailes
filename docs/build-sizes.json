@@ -63,14 +63,14 @@
     {
       "file": "index.html",
       "raw": 4060,
-      "gz": 1356,
-      "br": 1110
+      "gz": 1355,
+      "br": 1122
     },
     {
-      "file": "js/app-NQCVNOVQ.js",
+      "file": "js/app-B24GNJCJ.js",
       "raw": 5128,
-      "gz": 2301,
-      "br": 2007
+      "gz": 2303,
+      "br": 2012
     },
     {
       "file": "js/chunks/chunk-4BAQBXKT.js",
@@ -133,10 +133,10 @@
       "br": 1607
     },
     {
-      "file": "js/chunks/memoire-7NW35C54.js",
-      "raw": 10444,
-      "gz": 3813,
-      "br": 3408
+      "file": "js/chunks/memoire-NMIZ4HJ6.js",
+      "raw": 11058,
+      "gz": 4055,
+      "br": 3642
     },
     {
       "file": "js/chunks/mentions-legales-GVSSMYD4.js",

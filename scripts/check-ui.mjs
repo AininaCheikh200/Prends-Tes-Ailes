@@ -349,6 +349,107 @@ check(
 );
 await setViewport(1280, 800, false);
 
+// 9b. « Mesurer » page: displayed values match the browser's own numbers; edge cases.
+const withScript = async (source, fn) => {
+  const { identifier } = await s('Page.addScriptToEvaluateOnNewDocument', { source });
+  try {
+    return await fn();
+  } finally {
+    await s('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  }
+};
+const poll = async (expr, timeout = 5000) => {
+  let v;
+  for (let t = 0; t < timeout; t += 250) {
+    v = await evaluate(expr);
+    if (v?.ok) return v;
+    await sleep(250);
+  }
+  return v;
+};
+await page.navigate(BASE + '/memoire');
+await waitH1('Mémoire');
+const acc = await poll(`(() => {
+  const nf = (n, d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+  const size = (b) => b < 1048576 ? [nf(b / 1024, 1), 'Ko'] : [nf(b / 1048576, 2), 'Mo'];
+  const txt = (k) => document.querySelector('[data-k=' + k + ']').textContent;
+  const nav = performance.getEntriesByType('navigation')[0];
+  const res = performance.getEntriesByType('resource');
+  const xfer = res.reduce((a, r) => a + r.transferSize, nav.transferSize);
+  const dom = new Intl.NumberFormat('fr-FR').format(document.getElementsByTagName('*').length);
+  const heap = size(performance.memory.usedJSHeapSize).join(' ');
+  const shown = { dom: txt('dom'), heap: txt('heap') + ' ' + txt('heapUnit'), xfer: txt('xfer') + ' ' + txt('xferUnit') };
+  const expected = { dom, heap, xfer: size(xfer).join(' ') };
+  return { ok: JSON.stringify(shown) === JSON.stringify(expected), shown, expected };
+})()`);
+check('mesure : nœuds, tas JS et octets affichés = valeurs du navigateur', acc?.ok, JSON.stringify(acc?.shown));
+const journalMs = await evaluate(
+  "[...document.querySelectorAll('[data-k=journal] tr')].map(tr => tr.cells[3].textContent)",
+);
+check(
+  'journal : vrai temps de chargement (plus de « 0 ms » forcé)',
+  journalMs.length > 0 && journalMs.every((t) => /^\d[\d\s ]* ms$/.test(t)),
+  journalMs.slice(0, 4).join(', '),
+);
+await evaluate(
+  "Promise.all([fetch('/robots.txt', { cache: 'no-store' }), fetch('/robots.txt', { cache: 'no-store' })])",
+);
+const dup = await poll(
+  "(() => { const row = [...document.querySelectorAll('[data-k=files] code')].find(c => c.textContent.startsWith('/robots.txt')); return { ok: row?.textContent === '/robots.txt (× 2)', text: row?.textContent }; })()",
+);
+check('fichiers : un fichier téléchargé deux fois = une ligne « × 2 »', dup?.ok, dup?.text);
+const totals = await evaluate(`(() => {
+  const nf = (n, d) => new Intl.NumberFormat('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(n);
+  const size = (b) => b < 1048576 ? nf(b / 1024, 1) + ' Ko' : nf(b / 1048576, 2) + ' Mo';
+  const nav = performance.getEntriesByType('navigation')[0];
+  const res = performance.getEntriesByType('resource');
+  return { shown: document.querySelector('[data-k=totDec]').textContent, expected: size(res.reduce((a, r) => a + r.decodedBodySize, nav.decodedBodySize)) };
+})()`);
+check('fichiers : total décodé exact', totals.shown === totals.expected, `${totals.shown} / ${totals.expected}`);
+
+await withScript('performance.setResourceTimingBufferSize(3);', async () => {
+  await page.navigate(BASE + '/memoire');
+  await waitH1('Mémoire');
+  await sleep(2500);
+  const full = await evaluate(
+    "[...document.querySelectorAll('[data-k=files] .group td')].map(t => t.textContent).join(' | ')",
+  );
+  check(
+    'limite de 250 entrées du navigateur : signalée au lieu d’un tableau figé',
+    /Limite du navigateur atteinte/.test(full),
+    full.slice(-90),
+  );
+});
+await withScript("Object.defineProperty(window, 'crossOriginIsolated', { value: false });", async () => {
+  await page.navigate(BASE + '/memoire');
+  await waitH1('Mémoire');
+  const iso = await evaluate(
+    "({ disabled: document.querySelector('[data-k=measure]').disabled, note: document.querySelector('[data-k=uasmNote]').textContent })",
+  );
+  check(
+    'hébergement sans COOP/COEP : bouton désactivé, message pour le visiteur',
+    iso.disabled && /hébergement/.test(iso.note) && !/server\\.mjs/.test(iso.note),
+    iso.note,
+  );
+});
+await withScript(
+  "performance.measureUserAgentSpecificMemory = () => Promise.reject(Object.assign(new Error('x'), { name: 'SecurityError' }));",
+  async () => {
+    await page.navigate(BASE + '/memoire');
+    await waitH1('Mémoire');
+    await evaluate("document.querySelector('[data-k=measure]').click()");
+    await sleep(400);
+    const err = await evaluate(
+      "({ value: document.querySelector('[data-k=uasm]').textContent, label: document.querySelector('[data-k=measure]').textContent.trim(), disabled: document.querySelector('[data-k=measure]').disabled, note: document.querySelector('[data-k=uasmNote]').className })",
+    );
+    check(
+      'mesure refusée par le navigateur : « échec », message d’erreur, bouton « Réessayer »',
+      err.value === 'échec' && err.label === 'Réessayer' && !err.disabled && /is-error/.test(err.note),
+      JSON.stringify(err),
+    );
+  },
+);
+
 // 10. Reduced motion: no page transition, no running animation, final values shown at once.
 await s('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
 await page.navigate(BASE + '/memoire');

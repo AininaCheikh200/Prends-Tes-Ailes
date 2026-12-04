@@ -279,7 +279,7 @@ await evaluate('speechSynthesis.speak = () => {}');
 await click('.player-play');
 st = await waitFor((v) => v.status === 'error' && /ne répond pas/.test(v.error), 13000);
 check(
-  'voix qui ne démarre pas : arrêt au bout de 10 s avec un message',
+  'voix qui ne démarre pas : arrêt au bout de 6 s avec un message',
   /ne répond pas/.test(st?.error ?? ''),
   st?.error,
 );
@@ -317,6 +317,35 @@ check(
   `${st?.error} · ${st?.utt} énonciation(s)`,
 );
 await s('Page.removeScriptToEvaluateOnNewDocument', { identifier: noFr.identifier });
+
+// 9c. Chrome's online voice « Google français » comes first (Chrome may ignore the system voices: measured),
+// and when it fails (no connection), the same sentence is read by a device voice, without retrying it.
+const online = await s('Page.addScriptToEvaluateOnNewDocument', {
+  source: `(() => { const real = speechSynthesis.getVoices.bind(speechSynthesis); let list = null;
+    speechSynthesis.getVoices = () => { const v = real(); if (!v.length) return v;
+      if (!list) { list = v; const fake = v.find((x) => /^fr/i.test(x.lang) && !/^(Thomas|Amélie|Audrey|Aurélie|Microsoft)/.test(x.name));
+        if (fake) Object.defineProperties(fake, { name: { value: 'Google français' }, voiceURI: { value: 'Google français' },
+          lang: { value: 'fr-FR' }, localService: { value: false } }); }
+      return list; };
+    const speak = speechSynthesis.speak.bind(speechSynthesis); window.__online = 0;
+    speechSynthesis.speak = (u) => { if (u.voice?.name !== 'Google français') return speak(u); window.__online += 1;
+      setTimeout(() => u.dispatchEvent(Object.assign(new Event('error'), { error: 'network' })), 50); }; })();`,
+});
+await page.navigate(BASE + '/oeuvre/philae');
+await sleep(500);
+await click('.cartel-actions .audioguide');
+st = await waitFor((v) => v.status === 'playing' && v.utt >= 2, 12000);
+const tries = await evaluate('window.__online');
+check(
+  'voix en ligne en échec : la phrase est relue par une voix de l’appareil, sans réessayer la voix en ligne',
+  tries === 1 &&
+    st?.status === 'playing' &&
+    /^fr/i.test(st.last?.voiceLang ?? '') &&
+    st.last?.voice !== 'Google français',
+  `${tries} essai(s) en ligne · ${st?.last?.voice} [${st?.last?.voiceLang}] · « ${st?.last?.text.slice(0, 30)} »`,
+);
+await click('[data-a=close]');
+await s('Page.removeScriptToEvaluateOnNewDocument', { identifier: online.identifier });
 
 // 10. Browser without speech synthesis: no audioguide button at all.
 await s('Page.addScriptToEvaluateOnNewDocument', {

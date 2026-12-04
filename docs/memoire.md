@@ -290,7 +290,7 @@ Lecture honnête : le musée ajoute environ 5 Mo à l'onglet. Il reste sous l'ob
 
 ### Le lecteur et ce qu'il coûte
 
-Le lecteur lit les cartels avec la synthèse vocale du navigateur : **aucun fichier audio** n'est téléchargé ni décodé. Il gère une file d'écoute (salle ou visite entière), la position par phrase et par mot (quand la voix la fournit), la vitesse, le volume, la voix, la lecture aléatoire, la répétition, des raccourcis clavier et un sous-titre de la phrase lue. Les durées sont des estimations (« ≈ ») : la synthèse vocale ne donne pas la durée à l'avance.
+Le lecteur lit les cartels avec la synthèse vocale du navigateur : **aucun fichier audio** n'est téléchargé ni décodé par la page (dans Chrome, la voix « Google français » est produite en ligne par le navigateur lui-même, hors de l'onglet). Il gère une file d'écoute (salle ou visite entière), la position par phrase et par mot (quand la voix la fournit), la vitesse, le volume, la voix, la lecture aléatoire, la répétition, des raccourcis clavier et un sous-titre de la phrase lue. Les durées sont des estimations (« ≈ ») : la synthèse vocale ne donne pas la durée à l'avance.
 
 | Technique | Pourquoi |
 |---|---|
@@ -301,6 +301,7 @@ Le lecteur lit les cartels avec la synthèse vocale du navigateur : **aucun fich
 | Un écouteur délégué par type d'évènement pour les réglages | 20 → 19 écouteurs JS avec le lecteur actif. |
 | Une seule énonciation vivante, gestionnaires détachés à l'annulation | Rien ne garde l'état d'une phrase abandonnée. |
 | Voix française toujours imposée (`src/js/lib/voices.js`) | Défaut corrigé après essai : sans voix choisie, Chrome sur macOS lisait avec la voix par défaut du système (anglaise). Le lecteur attend la liste des voix, accepte `fr_FR` (Android), préfère une voix de France, et refuse de lire sans voix française (message). Tests : 4 unitaires, 4 dans `check-player.mjs`. |
+| Dans Chrome, voix « Google français » en premier, voix de l'appareil en secours | Défaut constaté le 4 décembre dans le Chrome de l'équipe, ouvert depuis 2 j 14 h : Thomas, Amélie et Samantha demandés donnaient tous la même durée (7 400 ms ± 30 ms pour « 1999 1888 1777 1666 »), celle de Samantha (anglais), alors que `say` donne 6 685 ms (Thomas) et 5 964 ms (Amélie). Seule « Google français » parlait vraiment français (5 326 ms). Une page ne peut pas entendre la voix jouée : elle prend donc celle qui marche. Si cette voix en ligne échoue ou ne démarre pas en 6 s, la même phrase est relue avec la meilleure voix de l'appareil, sans la réessayer. Indiqué dans la page Confidentialité. Tests : 2 unitaires, 1 dans `check-player.mjs`. |
 | Minuteur d'affichage (250 ms) seulement pendant la lecture | Aucune boucle permanente. |
 | Espace réservé sous la page = hauteur mesurée du lecteur (`ResizeObserver`) | Correction d'un défaut trouvé par les tests : sur un téléphone en paysage, le lecteur cachait la fin de la page. |
 
@@ -332,7 +333,7 @@ La voix reste en lecture pendant toutes les navigations (vérifié : état « pl
 
 | Script | Vérifications | Résultat |
 |---|---|---|
-| `scripts/check-player.mjs` | Lecture réelle avec le moteur vocal de Chrome (évènements start/end réels), chaque commande, chaque raccourci, file, aléatoire, répétition, fin de piste réelle, erreurs, voix muette au bout de 10 s, navigateur sans synthèse vocale, voix toujours française (y compris voix chargées en retard, et aucune voix française installée) | 40/40 |
+| `scripts/check-player.mjs` | Lecture réelle avec le moteur vocal de Chrome (évènements start/end réels), chaque commande, chaque raccourci, file, aléatoire, répétition, fin de piste réelle, erreurs, voix muette au bout de 6 s, navigateur sans synthèse vocale, voix toujours française (y compris voix chargées en retard, et aucune voix française installée), voix en ligne en échec remplacée par une voix de l'appareil | 41/41 |
 | `scripts/check-responsive.mjs` | 12 pages × 8 tailles d'écran (320 px à 1920 px, paysage, tablettes, tactile simulé) : débordement, texte ≥ 12 px, cibles tactiles ≥ 24 px, menu, lecteur | 513/513 |
 | `scripts/check-ui.mjs` | + exactitude de la page Mémoire, cas limites, partage | 89/89 |
 | `test/vercel.test.mjs` | En-têtes Vercel identiques à ceux du serveur, règles de réécriture | 3/3 |

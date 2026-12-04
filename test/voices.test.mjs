@@ -29,3 +29,14 @@ test('France-French standard voices are preferred over other variants and charac
   assert.equal(pickFrenchVoice([v('Amélie', 'fr-CA'), v('Eddy (French (France))', 'fr-FR')]).name, 'Amélie');
   assert.equal(pickFrenchVoice([v('Voix A', 'fr-CA'), v('Voix B', 'fr-FR', false)]).name, 'Voix B');
 });
+
+test("Chrome's own French voice comes first: Chrome may ignore the system voices (measured)", () => {
+  const list = [v('Thomas', 'fr-FR'), v('Amélie', 'fr-CA'), v('Google français', 'fr-FR', false)];
+  assert.equal(pickFrenchVoice(list).name, 'Google français');
+});
+
+test('a voice that failed is skipped, then the best device voice is used', () => {
+  const list = [v('Thomas', 'fr-FR'), v('Google français', 'fr-FR', false), v('Samantha', 'en-US')];
+  assert.equal(pickFrenchVoice(list, new Set(['Google français'])).name, 'Thomas');
+  assert.equal(pickFrenchVoice(list, new Set(['Google français', 'Thomas'])), null);
+});

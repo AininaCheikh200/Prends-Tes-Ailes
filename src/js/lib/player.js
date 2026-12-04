@@ -127,12 +127,30 @@ export function snapshot() {
 // ---------- Voices ----------
 let voices = [];
 let voicesLoaded = false;
+const failed = new Set(); // voiceURIs that failed in this session (online voice offline...): skipped
+let chosenByUser = false;
 function loadVoices() {
   const all = synth ? synth.getVoices() : [];
   if (all.length) voicesLoaded = true;
   voices = all.filter((v) => isFrench(v.lang));
-  if (!voices.some((v) => v.voiceURI === state.voiceURI)) state.voiceURI = pickFrenchVoice(voices)?.voiceURI ?? '';
+  // Chrome adds its own voices after the system ones: re-pick unless the visitor chose a voice.
+  if (!chosenByUser || !voices.some((v) => v.voiceURI === state.voiceURI))
+    state.voiceURI = pickFrenchVoice(voices, failed)?.voiceURI ?? '';
   notify();
+}
+
+/**
+ * An ONLINE voice failed or never started (no connection...): read the same sentence with the best
+ * device voice. A device voice that fails means the engine itself is broken: say so at once.
+ */
+function fallBack(voice, message) {
+  failed.add(voice.voiceURI);
+  const next = voice.localService ? null : pickFrenchVoice(voices, failed);
+  if (!next) return setStatus('error', message);
+  state.voiceURI = next.voiceURI;
+  chosenByUser = false;
+  liveMessage(`Voix ${voice.name} indisponible : lecture avec ${next.name}`);
+  speakCurrent();
 }
 
 /** Browsers fill the voice list asynchronously: wait for it (at most 2 s) before the first sentence. */
@@ -188,7 +206,8 @@ function speakCurrent() {
     });
     return;
   }
-  const voice = voices.find((v) => v.voiceURI === state.voiceURI) ?? pickFrenchVoice(voices);
+  const voice =
+    voices.find((v) => v.voiceURI === state.voiceURI && !failed.has(v.voiceURI)) ?? pickFrenchVoice(voices, failed);
   if (!voice) {
     // Never read French with an English voice: say why instead.
     setStatus(
@@ -230,24 +249,22 @@ function speakCurrent() {
   };
   u.onerror = (e) => {
     if (my !== token || e.error === 'interrupted' || e.error === 'canceled') return;
-    setStatus(
-      'error',
-      e.error === 'not-allowed'
-        ? 'Le navigateur bloque la lecture : appuyez de nouveau sur Lecture.'
-        : `La voix s’est arrêtée (${e.error}).`,
-    );
+    if (e.error === 'not-allowed')
+      return setStatus('error', 'Le navigateur bloque la lecture : appuyez de nouveau sur Lecture.');
+    stopSpeech();
+    fallBack(voice, `La voix s’est arrêtée (${e.error}).`);
   };
   utterance = u;
   setStatus('loading');
   // A short delay after cancel(): some engines drop an utterance queued in the same tick.
   speakTimer = setTimeout(() => synth.speak(u), 30);
-  // Network voices can take a moment; past 10 s without starting, report it instead of waiting forever.
+  // Online voices can take a moment; past 6 s without starting, try the next voice instead of waiting forever.
   watchdog = setTimeout(() => {
     if (my === token && state.status === 'loading') {
       stopSpeech();
-      setStatus('error', 'La voix ne répond pas. Vérifiez la connexion ou choisissez une autre voix.');
+      fallBack(voice, 'La voix ne répond pas. Vérifiez la connexion ou choisissez une autre voix.');
     }
-  }, 10000);
+  }, 6000);
 }
 
 function advanceChunk() {
@@ -428,6 +445,8 @@ export function toggleMute() {
 export function setVoice(uri) {
   if (!voices.some((v) => v.voiceURI === uri)) return;
   freeze();
+  failed.delete(uri); // the visitor may retry a voice that failed (connection back...)
+  chosenByUser = true;
   state.voiceURI = uri;
   restartIfPlaying();
 }

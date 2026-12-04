@@ -130,3 +130,29 @@ node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 ## 9. Taille des fichiers envoyés
 
 `npm run build` affiche la taille brute, gzip et Brotli de chaque fichier, ainsi que le poids du chargement initial. Le détail est enregistré dans `docs/build-sizes.json`.
+
+## 10. Audioguide, tailles d'écran et Vercel
+
+Avec l'audioguide en lecture pendant toutes les navigations :
+
+```bash
+node scripts/measure-memory.mjs --url=http://127.0.0.1:8080 --cycles=20 --audio
+```
+
+Lecteur avec le vrai moteur vocal (36 vérifications) :
+
+```bash
+node scripts/check-player.mjs --url=http://127.0.0.1:8080
+```
+
+12 pages × 8 tailles d'écran (513 vérifications) :
+
+```bash
+node scripts/check-responsive.mjs --url=http://127.0.0.1:8080
+```
+
+Build comme sur Vercel, depuis un clone propre :
+
+```bash
+VERCEL=1 npm ci && VERCEL=1 npm run build
+```

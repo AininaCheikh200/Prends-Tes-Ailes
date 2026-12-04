@@ -508,7 +508,7 @@ function ensureUI() {
     <div class="player-progress-wrap">
       <span class="player-time" data-p="elapsed">0:00</span>
       <div class="player-progress" role="slider" tabindex="0" aria-label="Position dans le texte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" data-p="slider">
-        <span class="player-progress-fill" data-p="fill"></span><span class="player-progress-thumb" data-p="thumb"></span>
+        <span class="player-progress-fill" data-p="fill"></span><span class="player-progress-pos" data-p="thumb"><span class="player-progress-thumb"></span></span>
       </div>
       <span class="player-time" data-p="remaining">−0:00</span>
     </div>
@@ -540,26 +540,7 @@ function ensureUI() {
     </div>
     <p class="player-caption" data-p="caption"></p>
     <p class="player-error" data-p="error" hidden></p>
-    <div class="player-panel" id="player-panel" data-p="panel" hidden>
-      <div class="player-panel-col">
-        <h2 class="player-panel-title">File d’écoute</h2>
-        <ol class="player-queue" data-p="queue"></ol>
-      </div>
-      <div class="player-panel-col">
-        <h2 class="player-panel-title">Voix</h2>
-        <label class="field"><span class="field-label">Voix française</span><select data-p="voice"></select></label>
-        <h2 class="player-panel-title">${svg(keyboard)} Raccourcis clavier</h2>
-        <dl class="player-keys">
-          <div><dt>K</dt><dd>Lecture / pause</dd></div>
-          <div><dt>J / L</dt><dd>Phrase précédente / suivante</dd></div>
-          <div><dt>Maj + P / N</dt><dd>Œuvre précédente / suivante</dd></div>
-          <div><dt>M</dt><dd>Couper / rétablir le son</dd></div>
-          <div><dt>&lt; / &gt;</dt><dd>Ralentir / accélérer</dd></div>
-          <div><dt>← → sur la barre</dt><dd>Reculer / avancer</dd></div>
-        </dl>
-        <p class="field-hint">Les réglages sont gardés pendant toute la visite, sans rien enregistrer sur votre appareil.</p>
-      </div>
-    </div>
+    <div class="player-panel" id="player-panel" data-p="panel" hidden></div>
     <p class="visually-hidden" aria-live="polite" data-p="live"></p>`;
   const p = {};
   for (const n of root.querySelectorAll('[data-p]')) p[n.dataset.p] = n;
@@ -576,7 +557,7 @@ function ensureUI() {
       ),
     ).observe(root);
   }
-  ui = { root, p, renderedQueue: '' };
+  ui = { root, p, renderedQueue: '', last: {} };
 
   const actions = {
     previous,
@@ -588,11 +569,7 @@ function ensureUI() {
     shuffle: toggleShuffle,
     repeat: cycleRepeat,
     close: clear,
-    panel: () => {
-      const open = p.panel.hidden;
-      p.panel.hidden = !open;
-      p.panelBtn.setAttribute('aria-expanded', String(open));
-    },
+    panel: () => setPanel(p.panel.hidden),
     expand: () => {
       const open = !root.classList.contains('is-expanded');
       root.classList.toggle('is-expanded', open);
@@ -614,9 +591,14 @@ function ensureUI() {
       })[q.dataset.q]?.();
     }
   });
-  p.rate.addEventListener('change', () => setRate(Number(p.rate.value)));
-  p.volume.addEventListener('input', () => setVolume(Number(p.volume.value) / 100));
-  p.voice.addEventListener('change', () => setVoice(p.voice.value));
+  // One delegated listener per event type for every form control of the player.
+  root.addEventListener('change', (e) => {
+    if (e.target === p.rate) setRate(Number(p.rate.value));
+    else if (e.target.dataset.p === 'voice') setVoice(e.target.value);
+  });
+  root.addEventListener('input', (e) => {
+    if (e.target === p.volume) setVolume(Number(p.volume.value) / 100);
+  });
 
   // Seek with pointer (click or drag) and keyboard on the progress slider.
   const fromPointer = (e) => {
@@ -645,8 +627,45 @@ function hideUI() {
   if (!ui) return;
   ui.root.hidden = true;
   ui.root.classList.remove('is-expanded');
-  ui.p.panel.hidden = true;
+  setPanel(false);
   document.body.classList.remove('has-player');
+}
+
+// The queue / voices / shortcuts panel is built when opened and emptied when closed:
+// a closed panel costs no DOM node (measured: ~480 nodes for a 7-item queue with its controls).
+function setPanel(open) {
+  const { p } = ui;
+  p.panel.hidden = !open;
+  p.panelBtn.setAttribute('aria-expanded', String(open));
+  ui.renderedQueue = '';
+  ui.last.voices = -1;
+  if (!open) {
+    p.panel.replaceChildren();
+    p.queue = p.voice = null;
+    return;
+  }
+  p.panel.innerHTML = `
+    <div class="player-panel-col">
+      <h2 class="player-panel-title">File d’écoute</h2>
+      <ol class="player-queue"></ol>
+    </div>
+    <div class="player-panel-col">
+      <h2 class="player-panel-title">Voix</h2>
+      <label class="field"><span class="field-label">Voix française</span><select data-p="voice"></select></label>
+      <h2 class="player-panel-title">${svg(keyboard)} Raccourcis clavier</h2>
+      <dl class="player-keys">
+        <div><dt>K</dt><dd>Lecture / pause</dd></div>
+        <div><dt>J / L</dt><dd>Phrase précédente / suivante</dd></div>
+        <div><dt>Maj + P / N</dt><dd>Œuvre précédente / suivante</dd></div>
+        <div><dt>M</dt><dd>Couper / rétablir le son</dd></div>
+        <div><dt>&lt; / &gt;</dt><dd>Ralentir / accélérer</dd></div>
+        <div><dt>← → sur la barre</dt><dd>Reculer / avancer</dd></div>
+      </dl>
+      <p class="field-hint">Les réglages sont gardés pendant toute la visite, sans rien enregistrer sur votre appareil.</p>
+    </div>`;
+  p.queue = p.panel.querySelector('.player-queue');
+  p.voice = p.panel.querySelector('[data-p=voice]');
+  render(snapshot());
 }
 
 function renderQueue(s) {
@@ -675,58 +694,79 @@ function renderQueue(s) {
 
 function render(s) {
   if (!ui || !s.track) return;
-  const { p } = ui;
+  const { p, last } = ui;
+  // Only write what changed: this runs 4 times a second while speaking.
+  const set = (key, value, apply) => {
+    if (last[key] === value) return;
+    last[key] = value;
+    apply(value);
+  };
   const t = s.track;
-  p.kicker.textContent = `Audioguide · ${s.pos + 1} / ${s.order.length}${s.shuffle ? ' · aléatoire' : ''}`;
-  p.title.textContent = t.titre;
-  if (t.href) p.title.setAttribute('href', t.href);
-  else p.title.removeAttribute('href');
-  p.sub.textContent = t.sub ?? '';
-  const pct = Math.round(s.progress * 1000) / 10;
-  p.fill.style.transform = `scaleX(${s.progress})`;
-  p.thumb.style.left = `${pct}%`;
-  p.slider.setAttribute('aria-valuenow', String(Math.round(pct)));
-  p.slider.setAttribute('aria-valuetext', `${fmtLong(s.elapsed)} écoutées sur environ ${fmtLong(s.duration)}`);
-  p.elapsed.textContent = fmt(s.elapsed);
-  // The total duration of synthetic speech is never known in advance: the remaining time is always an estimate.
-  p.remaining.textContent = `−≈${fmt(s.duration - s.elapsed)}`;
-  const playing = s.status === 'playing' || s.status === 'loading';
-  p.play.innerHTML =
-    s.status === 'loading' ? '<span class="spinner" aria-hidden="true"></span>' : svg(playing ? pause : play);
-  p.play.setAttribute('aria-label', `${playing ? 'Pause' : 'Lecture'} (K)`);
-  ui.root.dataset.status = s.status;
-  p.caption.textContent = s.status === 'idle' ? '' : s.sentence;
-  p.error.hidden = s.status !== 'error';
-  if (s.status === 'error') {
-    p.error.innerHTML = svg(alert);
-    p.error.append(` ${s.error}`);
-  }
-  p.rate.value = String(s.rate);
-  p.volume.value = String(Math.round((s.muted ? 0 : s.volume) * 100));
-  p.mute.innerHTML = svg(s.muted ? volumeOff : volumeIcon);
-  p.mute.setAttribute('aria-pressed', String(s.muted));
-  p.mute.setAttribute('aria-label', `${s.muted ? 'Rétablir le son' : 'Couper le son'} (M)`);
-  p.shuffle.setAttribute('aria-pressed', String(s.shuffle));
-  p.repeat.innerHTML = svg(s.repeat === 'one' ? repeatOne : repeatIcon);
-  p.repeat.setAttribute('aria-pressed', String(s.repeat !== 'off'));
-  p.repeat.setAttribute(
-    'aria-label',
-    `Répétition : ${{ off: 'désactivée', all: 'toute la file', one: 'cette œuvre' }[s.repeat]}`,
+  set(
+    'kicker',
+    `Audioguide · ${s.pos + 1} / ${s.order.length}${s.shuffle ? ' · aléatoire' : ''}`,
+    (v) => (p.kicker.textContent = v),
   );
-  p.count.textContent = String(s.length);
-  if (p.voice.options.length !== voices.length) {
-    p.voice.replaceChildren(
-      ...voices.map((v) => {
-        const o = document.createElement('option');
-        o.value = v.voiceURI;
-        o.textContent = `${v.name}${v.localService ? '' : ' (en ligne)'}`;
-        return o;
-      }),
+  set('title', t.titre, (v) => (p.title.textContent = v));
+  set('href', t.href ?? '', (v) => (v ? p.title.setAttribute('href', v) : p.title.removeAttribute('href')));
+  set('sub', t.sub ?? '', (v) => (p.sub.textContent = v));
+  const pct = Math.round(s.progress * 1000) / 10;
+  set('pct', pct, (v) => {
+    p.fill.style.transform = `scaleX(${v / 100})`;
+    p.thumb.style.transform = `translateX(${v}%)`;
+    p.slider.setAttribute('aria-valuenow', String(Math.round(v)));
+  });
+  set('valuetext', `${fmtLong(s.elapsed)} écoutées sur environ ${fmtLong(s.duration)}`, (v) =>
+    p.slider.setAttribute('aria-valuetext', v),
+  );
+  set('elapsed', fmt(s.elapsed), (v) => (p.elapsed.textContent = v));
+  // The total duration of synthetic speech is never known in advance: the remaining time is always an estimate.
+  set('remaining', `−≈${fmt(s.duration - s.elapsed)}`, (v) => (p.remaining.textContent = v));
+  const playing = s.status === 'playing' || s.status === 'loading';
+  set('playIcon', s.status === 'loading' ? 'loading' : playing ? 'pause' : 'play', (v) => {
+    p.play.innerHTML =
+      v === 'loading' ? '<span class="spinner" aria-hidden="true"></span>' : svg(v === 'pause' ? pause : play);
+    p.play.setAttribute('aria-label', `${v === 'play' ? 'Lecture' : 'Pause'} (K)`);
+  });
+  set('status', s.status, (v) => (ui.root.dataset.status = v));
+  set('caption', s.status === 'idle' ? '' : s.sentence, (v) => (p.caption.textContent = v));
+  set('error', s.status === 'error' ? s.error : '', (v) => {
+    p.error.hidden = !v;
+    p.error.innerHTML = v ? svg(alert) : '';
+    if (v) p.error.append(` ${v}`);
+  });
+  set('rate', String(s.rate), (v) => (p.rate.value = v));
+  set('volume', String(Math.round((s.muted ? 0 : s.volume) * 100)), (v) => (p.volume.value = v));
+  set('muted', s.muted, (v) => {
+    p.mute.innerHTML = svg(v ? volumeOff : volumeIcon);
+    p.mute.setAttribute('aria-pressed', String(v));
+    p.mute.setAttribute('aria-label', `${v ? 'Rétablir le son' : 'Couper le son'} (M)`);
+  });
+  set('shuffle', s.shuffle, (v) => p.shuffle.setAttribute('aria-pressed', String(v)));
+  set('repeat', s.repeat, (v) => {
+    p.repeat.innerHTML = svg(v === 'one' ? repeatOne : repeatIcon);
+    p.repeat.setAttribute('aria-pressed', String(v !== 'off'));
+    p.repeat.setAttribute(
+      'aria-label',
+      `Répétition : ${{ off: 'désactivée', all: 'toute la file', one: 'cette œuvre' }[v]}`,
     );
+  });
+  set('count', String(s.length), (v) => (p.count.textContent = v));
+  if (p.voice) {
+    set('voices', voices.length, () => {
+      p.voice.replaceChildren(
+        ...voices.map((v) => {
+          const o = document.createElement('option');
+          o.value = v.voiceURI;
+          o.textContent = `${v.name}${v.localService ? '' : ' (en ligne)'}`;
+          return o;
+        }),
+      );
+      p.voice.disabled = voices.length < 2;
+    });
+    if (voices.length && p.voice.value !== s.voiceURI) p.voice.value = s.voiceURI;
   }
-  if (voices.length) p.voice.value = s.voiceURI;
-  p.voice.disabled = voices.length < 2;
-  renderQueue(s);
+  if (p.queue) renderQueue(s);
 }
 listeners.add(render);
 

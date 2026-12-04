@@ -107,12 +107,12 @@ await key('l');
 st = await waitFor((v) => v.last.text !== textBefore);
 check('raccourci L : phrase suivante', st?.last.text !== textBefore, st?.last.text.slice(0, 50));
 await evaluate(
-  "(() => { const s = document.querySelector('[data-p=rate]'); s.value = '1.5'; s.dispatchEvent(new Event('change')); })()",
+  "(() => { const s = document.querySelector('[data-p=rate]'); s.value = '1.5'; s.dispatchEvent(new Event('change', { bubbles: true })); })()",
 );
 st = await waitFor((v) => v.last.rate === 1.5);
 check('vitesse 1,5 × appliquée à la voix', st?.last.rate === 1.5 && st.rate === '1.5');
 await evaluate(
-  "(() => { const r = document.querySelector('[data-p=volume]'); r.value = '50'; r.dispatchEvent(new Event('input')); })()",
+  "(() => { const r = document.querySelector('[data-p=volume]'); r.value = '50'; r.dispatchEvent(new Event('input', { bubbles: true })); })()",
 );
 st = await waitFor((v) => v.last.volume === 0.5, 3000);
 check('volume 50 % appliqué à la voix', st?.last.volume === 0.5);

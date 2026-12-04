@@ -16,11 +16,18 @@ Every change is judged against that budget. Full details: `README.md`, `docs/mem
 - `npm run dev`: serves `src/` (port from `PORT`, see `.claude/launch.json`: dev=5173, prod=8080)
 - `npm run build`, then `npm start`: production on `dist/`
 - `npm test`: node:test (`test/`)
-- `node scripts/check-ui.mjs --url=http://127.0.0.1:8080`: 75 UI checks in real Chrome (prod server running)
+- `node scripts/check-ui.mjs --url=http://127.0.0.1:8080`: 89 UI checks in real Chrome (prod server running)
+- `node scripts/check-player.mjs` (36, real speech engine) and `node scripts/check-responsive.mjs` (513, 8 viewports)
+- `node scripts/measure-memory.mjs --audio`: memory with the audioguide playing (worst tab 48.75 MB headless)
 - `node scripts/measure-memory.mjs`: memory measurement, protocol in `scripts/measure.md`
 - `npm run lint` / `npm run format` / `npm run format:check`: ESLint + Prettier (dev only)
 - A PostToolUse hook (`.claude/hooks/format-lint.mjs`) formats every edited file and runs `eslint --fix`;
   remaining ESLint errors come back as a blocking message: fix them before moving on.
+
+## Audioguide
+- `src/js/lib/player.js` is lazy-loaded by `listen.js` on the first « Écouter »; it lives in the shell across pages.
+- Keep its DOM small (panel built only when open, diff-based render) and re-run `check-player.mjs` + `measure-memory.mjs --audio`.
+- Deploy target: Vercel (`vercel.json`); `test/vercel.test.mjs` keeps its headers equal to `server/server.mjs`.
 
 ## Museum content
 - Single source: `content/musee.mjs`. Then `npm run data` (validates, regenerates `src/data/musee/`, never edit those).

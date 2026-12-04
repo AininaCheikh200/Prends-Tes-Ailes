@@ -160,6 +160,11 @@ a:hover {
   outline-offset: 3px;
   border-radius: 2px;
 }
+/* One bold weight for the whole site (each weight x size is a font instance in memory). */
+strong,
+b {
+  font-weight: 600;
+}
 code {
   font: var(--fs-sm) var(--mono);
   background: var(--accent-soft);
@@ -1676,7 +1681,7 @@ code {
 .museum-hero h1 span {
   display: block;
   margin-top: var(--s4);
-  font: 600 var(--step-2) / 1.2 var(--mono);
+  font: 600 var(--fs-num) / 1.2 var(--mono); /* same font instance as exhibit years */
   letter-spacing: 0;
   color: var(--accent);
 }
@@ -2290,7 +2295,7 @@ code {
 }
 .field-label {
   padding: 0;
-  font-size: var(--fs-sm);
+  font-size: 1rem; /* 600 at 16 px: the same font instance as buttons */
   font-weight: 600;
 }
 .field-control {
@@ -2730,6 +2735,13 @@ body.has-player {
   transform: scaleX(0);
   transition: transform 0.25s linear;
 }
+/* The thumb rides on a full-width layer moved with transform: no layout work while speaking. */
+.player-progress-pos {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 0.25s linear;
+}
 .player-progress-thumb {
   position: absolute;
   top: 50%;
@@ -2740,7 +2752,6 @@ body.has-player {
   border-radius: 50%;
   background: var(--accent);
   box-shadow: 0 0 0 3px var(--surface);
-  transition: left 0.25s linear;
 }
 .player-progress:focus-visible {
   outline-offset: 2px;

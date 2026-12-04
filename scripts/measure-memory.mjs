@@ -30,6 +30,8 @@ const ROUTES = arg(
 const PORT = arg('port', new URL(URL_).port || '80');
 const HEADED = process.argv.includes('--headed');
 const REDUCED = process.argv.includes('--reduced-motion');
+// --audio: start a room playlist in the audioguide first, so the player (and the voice) stay active during the cycles.
+const AUDIO = process.argv.includes('--audio');
 
 const MB = (b) => (b / 1048576).toFixed(2);
 
@@ -112,6 +114,15 @@ const cycle = async () =>
 
 const results = [];
 results.push(await snapshot('chargement initial'));
+if (AUDIO) {
+  await evaluate(`(async () => {
+    history.pushState(null, '', '/salle/espace'); dispatchEvent(new PopStateEvent('popstate'));
+    for (let i = 0; i < 40 && !document.querySelector('.room-head .audioguide'); i++) await new Promise((r) => setTimeout(r, 100));
+    document.querySelector('.room-head .audioguide').click();
+    for (let i = 0; i < 60 && document.querySelector('.player')?.dataset.status !== 'playing'; i++) await new Promise((r) => setTimeout(r, 100));
+  })()`);
+  console.log(`audioguide : ${await evaluate("document.querySelector('.player')?.dataset.status ?? 'absent'")}`);
+}
 await cycle();
 results.push(await snapshot('après 1 cycle (tous les modules chargés)'));
 const t0 = Date.now();
@@ -120,7 +131,7 @@ results.push(await snapshot(`après ${CYCLES} cycles de plus`));
 const seconds = ((Date.now() - t0) / 1000).toFixed(1);
 
 console.log(
-  `\nURL : ${URL_}   Chrome : ${HEADED ? 'fenêtré' : 'headless'}${REDUCED ? ' (mouvement réduit)' : ''}   Parcours : ${ROUTES.join(' -> ')}`,
+  `\nURL : ${URL_}   Chrome : ${HEADED ? 'fenêtré' : 'headless'}${REDUCED ? ' (mouvement réduit)' : ''}${AUDIO ? ' (audioguide en lecture)' : ''}   Parcours : ${ROUTES.join(' -> ')}`,
 );
 console.log(`${CYCLES} cycles = ${CYCLES * ROUTES.length} navigations en ${seconds} s\n`);
 const cols = [

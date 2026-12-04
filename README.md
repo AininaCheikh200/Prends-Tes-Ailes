@@ -12,6 +12,8 @@
 | Collection | `/collection` | Recherche (sans accents), filtres par salle et par nature, pagination par 12, filtres partageables dans l'adresse |
 | Visites guidées | `/visites`, `/visite/<id>` | Parcours pas à pas, flèches du clavier, étape conservée dans l'adresse, état « visite terminée » |
 | Coulisses | `/coulisses`, `/memoire` | Comment le musée tient sous 300 Mo, mesures en direct de l'onglet |
+| Audioguide | partout | Lecteur en bas d'écran : écouter une œuvre, une salle ou une visite entière, file d'écoute, vitesse, volume, voix, aléatoire, répétition, sous-titre de la phrase lue, raccourcis clavier ; la lecture continue en changeant de page |
+| Accessibilité | `/accessibilite` | Ce qui est vérifié, comment, et ce qui ne l'est pas encore |
 
 **Règle d'honnêteté :** les 26 œuvres de 2006 à 2026 sont des réussites réelles et vérifiables ; les 11 œuvres de 2027 à 2046 sont des « souvenirs du futur » imaginés, signalés comme tels partout (badge, frise, salles, cartels, audioguide). Un test l'impose.
 
@@ -92,7 +94,9 @@ node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 | `npm run audit` | Audit des dépendances d'exécution |
 | `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
 | `npm run diagrams` | Régénère les diagrammes de `docs/architecture.md` (mermaid-cli requis : `npm i -g @mermaid-js/mermaid-cli`) |
-| `node scripts/check-ui.mjs` | 75 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, erreurs console et CSP |
+| `node scripts/check-ui.mjs` | 89 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, exactitude de la page Mémoire, partage, erreurs console et CSP |
+| `node scripts/check-player.mjs` | 36 vérifications de l'audioguide avec le vrai moteur vocal de Chrome : chaque commande, raccourci, file, erreurs |
+| `node scripts/check-responsive.mjs` | 513 vérifications : 12 pages × 8 tailles d'écran (320 à 1920 px, tactile simulé), lecteur ouvert |
 
 ## Docker
 
@@ -126,6 +130,7 @@ Toutes sont facultatives. Voir `.env.example` ; `npm start` lit `.env` s'il exis
 
 ## Déploiement
 
+- **Vercel :** `vercel.json` est prêt (installation `npm ci`, build `npm run build`, sortie `dist/`, mêmes en-têtes de sécurité que le serveur dont COOP/COEP, routes de l'application renvoyées vers `index.html`, cache long des fichiers à empreinte). Un test vérifie que ses en-têtes restent identiques à ceux de `server/server.mjs`. Importer le dépôt GitHub dans Vercel suffit ; le build a été vérifié depuis un clone propre en mode Vercel.
 - **Avec Docker** (recommandé, c'est ce qui permet de mesurer le serveur) : `docker compose up -d --build` derrière un proxy HTTPS, avec `TRUST_PROXY=1` et `HSTS=1`.
 - **Hébergement statique :** déployer `dist/` et configurer chez l'hébergeur (1) le renvoi des routes sans extension vers `index.html` et (2) les en-têtes de `SECURITY_HEADERS` dans `server/server.mjs`. Sans COOP/COEP, le bouton de mesure de `/memoire` est désactivé.
 

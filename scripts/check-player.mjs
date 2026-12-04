@@ -4,6 +4,8 @@
 // speechSynthesis.speak is wrapped to RECORD each utterance (text, rate, volume) and then passed to the
 // real engine, so start/end events come from the actual voice. Exit code 1 if any check fails.
 import { launchChrome, sleep } from './lib/chrome.mjs';
+import { oeuvres } from '../content/musee.mjs';
+import { sentences, trackText } from '../src/js/lib/track-text.js';
 
 const arg = (n, d) => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3) ?? d;
 const BASE = arg('url', 'http://127.0.0.1:8080');
@@ -14,6 +16,8 @@ const check = (name, ok, detail = '') => {
 };
 
 const RECORDER = `(() => {
+  const realPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () { window.__audio = this; return realPlay.call(this); };
   window.__utt = [];
   window.__events = [];
   const real = speechSynthesis.speak.bind(speechSynthesis);
@@ -33,6 +37,76 @@ page.on('Runtime.exceptionThrown', (p) =>
   problems.push(p.exceptionDetails.exception?.description ?? p.exceptionDetails.text),
 );
 await s('Page.addScriptToEvaluateOnNewDocument', { source: RECORDER });
+
+// Museum voice (pre-generated MP3s): served here by interception so the checks do not depend on the
+// ElevenLabs key. museum = 'off' → no manifest (synthesis, sections 1-9); 'on' → manifest + audio;
+// 'on-404' → manifest but every audio file is missing (fallback). The audio is a 12 s silent WAV
+// generated here: the checks are about timing, captions and controls, not about the voice itself.
+let museum = 'off';
+const audioRequests = [];
+const SECS = 12;
+const wav = (() => {
+  const rate = 8000;
+  const n = rate * SECS;
+  const b = Buffer.alloc(44 + n, 128); // 8-bit unsigned PCM: 128 = silence
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate, 28);
+  b.writeUInt16LE(1, 32);
+  b.writeUInt16LE(8, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n, 40);
+  return b;
+})();
+const espace = oeuvres.filter((o) => o.salle === 'espace');
+const manifest = {
+  voix: 'test',
+  modele: 'test',
+  oeuvres: Object.fromEntries(
+    espace.map((o) => {
+      const text = trackText(o);
+      const n = sentences(text).length;
+      return [
+        o.id,
+        { h: 'test', l: text.length, d: SECS, s: Array.from({ length: n }, (_, i) => +((i * SECS) / n).toFixed(3)) },
+      ];
+    }),
+  ),
+};
+await s('Fetch.enable', { patterns: [{ urlPattern: '*/data/voix.json*' }, { urlPattern: '*/audio/*' }] });
+page.on('Fetch.requestPaused', ({ requestId, request }) => {
+  const isAudio = request.url.includes('/audio/');
+  if (isAudio) audioRequests.push(request.url);
+  if (museum === 'hang-audio' && isAudio) return; // never answered: the player must not wait forever
+  if (museum === 'hang-manifest' && !isAudio) return;
+  if (museum === 'slow-404' && isAudio)
+    return sleep(1500).then(() =>
+      s('Fetch.fulfillRequest', { requestId, responseCode: 404, body: '' }).catch(() => {}),
+    );
+  const ok = museum === 'on' || museum === 'hang-audio' || ((museum === 'on-404' || museum === 'slow-404') && !isAudio);
+  if (!ok) return s('Fetch.fulfillRequest', { requestId, responseCode: 404, body: '' }).catch(() => {});
+  // Audio is answered like server/server.mjs does: Range requests get 206 slices (needed to seek).
+  const range =
+    isAudio &&
+    /^bytes=(\d+)-(\d*)$/.exec(Object.entries(request.headers).find(([k]) => k.toLowerCase() === 'range')?.[1] ?? '');
+  const full = isAudio ? wav : Buffer.from(JSON.stringify(manifest));
+  const start = range ? Number(range[1]) : 0;
+  const end = range && range[2] ? Math.min(Number(range[2]), full.length - 1) : full.length - 1;
+  const headers = [{ name: 'Content-Type', value: isAudio ? 'audio/wav' : 'application/json' }];
+  if (isAudio) headers.push({ name: 'Accept-Ranges', value: 'bytes' });
+  if (range) headers.push({ name: 'Content-Range', value: `bytes ${start}-${end}/${full.length}` });
+  return s('Fetch.fulfillRequest', {
+    requestId,
+    responseCode: range ? 206 : 200,
+    responseHeaders: headers,
+    body: full.subarray(start, end + 1).toString('base64'),
+  }).catch(() => {});
+});
 await s('Emulation.setDeviceMetricsOverride', { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
 
 const state = () =>
@@ -346,6 +420,176 @@ check(
 );
 await click('[data-a=close]');
 await s('Page.removeScriptToEvaluateOnNewDocument', { identifier: online.identifier });
+
+// 11. Museum voice: pre-generated files with exact times, same controls, fallback to synthesis.
+museum = 'on';
+await page.navigate(BASE + '/salle/espace');
+await sleep(800);
+const audio = () =>
+  evaluate(
+    '(() => { const a = window.__audio; return a ? { t: a.currentTime, paused: a.paused, rate: a.playbackRate, src: a.getAttribute("src") ?? "", vol: a.volume } : null; })()',
+  );
+const uttBefore = await evaluate('window.__utt.length');
+await click('.room-head .audioguide');
+st = await waitFor((v) => v.status === 'playing', 8000);
+await sleep(1500);
+let a1 = await audio();
+check(
+  'voix du musée : le fichier de l’œuvre est lu (pas la synthèse)',
+  st?.status === 'playing' && a1?.t > 0.5 && !a1.paused && a1.src.includes(`/audio/${espace[0].id}.mp3`),
+  `${a1?.src} à ${a1?.t?.toFixed(2)} s`,
+);
+st = await state();
+check(
+  'voix du musée : aucune phrase envoyée à la synthèse, temps exacts sans « ≈ »',
+  (await evaluate('window.__utt.length')) === uttBefore && !st.remaining.includes('≈'),
+  st.remaining,
+);
+await key('l');
+await sleep(400);
+a1 = await audio();
+st = await state();
+const s1 = manifest.oeuvres[espace[0].id].s[1];
+check(
+  'voix du musée : L passe au début de la phrase suivante, sous-titre à jour',
+  Math.abs(a1.t - s1) < 0.6 && st.caption === sentences(trackText(espace[0]))[1],
+  `${a1.t.toFixed(2)} s (attendu ${s1}) · « ${st.caption.slice(0, 30)} »`,
+);
+await evaluate(
+  "(() => { const r = document.querySelector('[data-p=rate]'); r.value = '1.5'; r.dispatchEvent(new Event('change', { bubbles: true })); })()",
+);
+await sleep(300);
+const a2 = await audio();
+check(
+  'voix du musée : vitesse 1,5 × appliquée sans repartir de zéro',
+  a2.rate === 1.5 && a2.t >= a1.t,
+  `${a2.rate} × à ${a2.t.toFixed(2)} s`,
+);
+await key('k');
+await sleep(500);
+const p1 = await audio();
+await sleep(600);
+const p2 = await audio();
+check(
+  'voix du musée : pause, la position ne bouge plus',
+  p1.paused && Math.abs(p2.t - p1.t) < 0.05,
+  `${p1.t.toFixed(2)} → ${p2.t.toFixed(2)}`,
+);
+await evaluate(
+  "(() => { const s = document.querySelector('[data-p=slider]'); s.focus(); s.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true })); })()",
+);
+await sleep(200);
+await key('k');
+st = await waitFor((v) => v.title === espace[1].titre && v.status === 'playing', 8000);
+a1 = await audio();
+check(
+  'voix du musée : fin du fichier, l’œuvre suivante de la salle démarre avec son fichier',
+  st?.title === espace[1].titre &&
+    a1.src.includes(`/audio/${espace[1].id}.mp3`) &&
+    (await evaluate('window.__utt.length')) === uttBefore,
+  `${st?.title} · ${a1.src}`,
+);
+await click('[data-a=panel]');
+await sleep(200);
+const menu = await evaluate(
+  "(() => { const v = document.querySelector('[data-p=voice]'); return { value: v.value, first: v.options[0]?.textContent }; })()",
+);
+check(
+  'voix du musée : choisie par défaut, en tête du menu des voix',
+  menu.value === 'musee' && /Voix du musée/.test(menu.first),
+  JSON.stringify(menu),
+);
+await click('[data-a=close]');
+await sleep(200);
+a1 = await audio();
+check('voix du musée : fermer le lecteur arrête et libère le fichier', a1.paused && a1.src === '', JSON.stringify(a1));
+
+museum = 'on-404';
+audioRequests.length = 0;
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+const before404 = await evaluate('window.__utt.length');
+await click('.cartel-actions .audioguide');
+st = await waitFor((v) => v.status === 'playing' && v.utt > before404, 10000);
+check(
+  'fichier absent : la même œuvre est lue par une voix française de l’appareil',
+  st?.status === 'playing' && /^fr/i.test(st.last?.voiceLang ?? '') && st.last?.text.startsWith(espace[0].titre),
+  `${st?.last?.voice} [${st?.last?.voiceLang}] · « ${st?.last?.text.slice(0, 30)} »`,
+);
+const tries404 = audioRequests.length;
+await key('l');
+await sleep(800);
+check(
+  'fichier absent : pas redemandé pendant la visite, l’ancien fichier est libéré',
+  audioRequests.length === tries404 && tries404 >= 1 && (await audio()).src === '',
+  `${audioRequests.length} requête(s) · src « ${(await audio()).src} »`,
+);
+await click('[data-a=close]');
+
+// Pause pressed while the file is still loading, then the file turns out missing: stay paused.
+museum = 'slow-404';
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+let n0 = await evaluate('window.__utt.length');
+await click('.cartel-actions .audioguide');
+await sleep(250);
+await key('k');
+await sleep(2600);
+st = await state();
+check(
+  'pause pendant le chargement, puis fichier absent : le lecteur reste en pause, aucune voix',
+  st.status === 'paused' && st.utt === n0 && !st.speaking,
+  `${st.status} · ${st.utt - n0} phrase(s) · speaking=${st.speaking}`,
+);
+await click('[data-a=close]');
+
+// A file that never answers: after a few seconds, the device voice takes over.
+museum = 'hang-audio';
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+n0 = await evaluate('window.__utt.length');
+await click('.cartel-actions .audioguide');
+st = await waitFor((v) => v.status === 'playing' && v.utt > n0, 14000);
+check(
+  'fichier qui ne répond pas : la voix de l’appareil prend le relais',
+  st?.status === 'playing' && /^fr/i.test(st.last?.voiceLang ?? ''),
+  `${st?.status} · ${st?.last?.voice}`,
+);
+await click('[data-a=close]');
+
+// The manifest itself never answers: « Écouter » still works, with the device voice.
+museum = 'hang-manifest';
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+n0 = await evaluate('window.__utt.length');
+await click('.cartel-actions .audioguide');
+st = await waitFor((v) => v.status === 'playing' && v.utt > n0, 12000);
+check(
+  'manifeste qui ne répond pas : « Écouter » lit quand même (voix de l’appareil)',
+  st?.status === 'playing',
+  st?.status,
+);
+await click('[data-a=close]');
+
+// Paused or resumed from outside the player (media keys, headphones unplugged): the player follows.
+museum = 'on';
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+await click('.cartel-actions .audioguide');
+await waitFor((v) => v.status === 'playing', 8000);
+await sleep(600);
+await evaluate('window.__audio.pause()');
+st = await waitFor((v) => v.status === 'paused', 2000);
+const ext1 = st?.status;
+await evaluate('window.__audio.play()');
+st = await waitFor((v) => v.status === 'playing', 2000);
+check(
+  'pause / lecture venues de l’extérieur (touches multimédia) : le lecteur suit',
+  ext1 === 'paused' && st?.status === 'playing',
+  `${ext1} → ${st?.status}`,
+);
+await click('[data-a=close]');
+museum = 'off';
 
 // 10. Browser without speech synthesis: no audioguide button at all.
 await s('Page.addScriptToEvaluateOnNewDocument', {

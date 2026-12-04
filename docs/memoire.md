@@ -145,7 +145,7 @@ Interprétation : les nœuds DOM et les écouteurs ne bougent pas. Le tas JS ne 
 
 ## 5. Résultats mémoire finaux
 
-Valeurs du 3 décembre 2026 sur le **musée complet** (section 7). Les mesures du 4 décembre avec l'audioguide sont en section 8 (pire valeur de l'onglet : 48,75 Mo, voix en lecture), parcours de 11 routes (salle, cartel, collection, visites, coulisses, mémoire, pages légales, 404, accueil). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
+Valeurs du 3 décembre 2026 sur le **musée complet** (section 7). Les mesures du 4 décembre avec l'audioguide sont en section 8 (pire valeur de l'onglet : 54,75 Mo avec la voix du musée en lecture, au-dessus de l'objectif interne de 50 Mo ; onglet + serveur : 103,55 Mo au plus), parcours de 11 routes (salle, cartel, collection, visites, coulisses, mémoire, pages légales, 404, accueil). Chrome 158 headless, 1280×800, Node 26.13.1, macOS 27.2.1, Apple M5.
 
 | Mesure | Valeur | Statut |
 |---|---|---|
@@ -290,7 +290,7 @@ Lecture honnête : le musée ajoute environ 5 Mo à l'onglet. Il reste sous l'ob
 
 ### Le lecteur et ce qu'il coûte
 
-Le lecteur lit les cartels avec la synthèse vocale du navigateur : **aucun fichier audio** n'est téléchargé ni décodé par la page (dans Chrome, la voix « Google français » est produite en ligne par le navigateur lui-même, hors de l'onglet). Il gère une file d'écoute (salle ou visite entière), la position par phrase et par mot (quand la voix la fournit), la vitesse, le volume, la voix, la lecture aléatoire, la répétition, des raccourcis clavier et un sous-titre de la phrase lue. Les durées sont des estimations (« ≈ ») : la synthèse vocale ne donne pas la durée à l'avance.
+Le lecteur lit les cartels avec la « voix du musée » : un MP3 par œuvre, généré une seule fois avec ElevenLabs (`npm run voix`, `scripts/generate-voice.mjs`) avec l'heure de début de chaque phrase (`src/data/voix.json`). Un seul élément `<audio>` existe, hors du DOM, libéré à la fermeture du lecteur. Si un fichier manque, ou si le visiteur choisit une voix de l'appareil, la synthèse vocale du navigateur prend le relais (dans Chrome, la voix « Google français » est produite en ligne par le navigateur lui-même, hors de l'onglet). Il gère une file d'écoute (salle ou visite entière), la position par phrase et par mot (quand la voix la fournit), la vitesse, le volume, la voix, la lecture aléatoire, la répétition, des raccourcis clavier et un sous-titre de la phrase lue. Avec la voix du musée les durées sont exactes ; avec la synthèse, ce sont des estimations (« ≈ ») : elle ne donne pas la durée à l'avance.
 
 | Technique | Pourquoi |
 |---|---|
@@ -301,6 +301,7 @@ Le lecteur lit les cartels avec la synthèse vocale du navigateur : **aucun fich
 | Un écouteur délégué par type d'évènement pour les réglages | 20 → 19 écouteurs JS avec le lecteur actif. |
 | Une seule énonciation vivante, gestionnaires détachés à l'annulation | Rien ne garde l'état d'une phrase abandonnée. |
 | Voix française toujours imposée (`src/js/lib/voices.js`) | Défaut corrigé après essai : sans voix choisie, Chrome sur macOS lisait avec la voix par défaut du système (anglaise). Le lecteur attend la liste des voix, accepte `fr_FR` (Android), préfère une voix de France, et refuse de lire sans voix française (message). Tests : 4 unitaires, 4 dans `check-player.mjs`. |
+| Voix du musée pré-enregistrée (ElevenLabs), synthèse en secours | La voix ne dépend plus du navigateur. Générée une fois sur la machine de l'équipe : aucune clé dans le dépôt ni sur Vercel, aucun service tiers contacté pendant l'écoute. La position reste un nombre de caractères ; les heures de début des phrases la convertissent en secondes, donc sous-titre, J/L, recherche et file fonctionnent comme avec la synthèse, avec des temps exacts. `npm test` échoue si un texte change sans `npm run voix`. Le serveur répond aux requêtes `Range` (206) pour que le navigateur se déplace dans un MP3. |
 | Dans Chrome, voix « Google français » en premier, voix de l'appareil en secours | Défaut constaté le 4 décembre dans le Chrome de l'équipe, ouvert depuis 2 j 14 h : Thomas, Amélie et Samantha demandés donnaient tous la même durée (7 400 ms ± 30 ms pour « 1999 1888 1777 1666 »), celle de Samantha (anglais), alors que `say` donne 6 685 ms (Thomas) et 5 964 ms (Amélie). Seule « Google français » parlait vraiment français (5 326 ms). Une page ne peut pas entendre la voix jouée : elle prend donc celle qui marche. Si cette voix en ligne échoue ou ne démarre pas en 6 s, la même phrase est relue avec la meilleure voix de l'appareil, sans la réessayer. Indiqué dans la page Confidentialité. Tests : 2 unitaires, 1 dans `check-player.mjs`. |
 | Minuteur d'affichage (250 ms) seulement pendant la lecture | Aucune boucle permanente. |
 | Espace réservé sous la page = hauteur mesurée du lecteur (`ResizeObserver`) | Correction d'un défaut trouvé par les tests : sur un téléphone en paysage, le lecteur cachait la fin de la page. |
@@ -314,26 +315,53 @@ Le musée avait réintroduit trois combinaisons police × graisse × taille (ann
 | Onglet, audioguide en lecture | 50,49 à 50,95 Mo | **48,00 à 48,75 Mo** |
 | Onglet, sans audioguide | 48,86 à 49,85 Mo | **46,72 à 47,25 Mo** |
 
+### Voix du musée : ce qu'elle coûte (mesuré le 4 décembre, accepté)
+
+Même construction, même machine, le même jour ; 20 cycles de 12 routes, voix en lecture pendant les navigations :
+
+| Mesure | Onglet après 1 tour | Onglet après 20 cycles | Onglet + serveur |
+|---|---|---|---|
+| Synthèse du navigateur (témoin, `voix.json` retiré, 3 exécutions) | 45,25 à 46,03 Mo | 46,28 à 50,53 Mo | 94,88 à 99,17 Mo |
+| Voix du musée, MP3 (3 exécutions) | 47,80 à 50,08 Mo | **48,91 à 54,75 Mo** | 97,72 à **103,55 Mo** |
+
+Tas JS, nœuds DOM et écouteurs ne changent presque pas (+1 écouteur, +2 nœuds, constants). Le surcoût est dans le processus de l'onglet, et il vient de la lecture audio de Chrome elle-même. Mesuré seul (Chrome neuf, une page, Philae lu 6 s, 2 exécutions par variante) :
+
+| Fichier lu | Onglet pendant la lecture |
+|---|---|
+| MP3 44,1 kHz, 64 kbit/s (celui du site) | +2,66 / +2,73 Mo |
+| MP3 22 kHz, 32 kbit/s | +2,52 / +2,61 Mo |
+| MP3 16 kHz, 24 kbit/s | +2,59 / +2,58 Mo |
+| MP3 44,1 kHz, lecteur libéré après lecture | +0,63 / +0,77 Mo |
+
+Baisser la qualité ne change rien : ~2,6 Mo est le prix fixe du lecteur audio de Chrome (décodeur, sortie audio), payé seulement pendant l'écoute. La synthèse vocale, elle, tourne hors de l'onglet, d'où l'écart. La mesure varie aussi de 3 à 5 Mo d'une exécution à l'autre : le témoin lui-même a atteint 50,53 Mo une fois ce jour-là.
+
+Décision de l'équipe : garder la voix du musée et accepter le dépassement de l'objectif interne (50 Mo) pendant l'écoute. La limite du défi (300 Mo onglet + serveur) reste loin : 103,55 Mo au pire. Les voix de l'appareil restent au choix dans le lecteur.
+
 ### Essayé et rejeté
 
 | Technique | Mesure | Décision |
 |---|---|---|
 | Sortir les styles du lecteur (8 Ko) de la feuille principale pour les charger avec le lecteur | Sans eux : 49,31 à 49,58 Mo ; avec : 48,86 à 49,85 Mo (3 exécutions chacune) | Aucun effet mesurable : rejeté, la complexité n'en vaut pas la peine. |
+| MP3 de moindre qualité (22 kHz 32 kbit/s, 16 kHz 24 kbit/s) | Même surcoût que 64 kbit/s (tableau ci-dessus) | Aucun effet : rejeté, la qualité de voix est gardée. |
+| Bloquer toutes les images (pour chercher le surcoût ailleurs) | 49,83 Mo contre 48,42 Mo avec images (1 exécution chacune) | Les images ne pèsent pas : piste abandonnée. |
+| Fusionner 4 combinaisons de police rares (16 → 12, feuille de test injectée) | 46,17 à 52,38 Mo, voix en lecture (3 exécutions) | Pas mieux que 16 combinaisons : CSS du site inchangée. |
 
 ### Endurance avec l'audioguide en lecture
 
 | Navigations | Onglet après 1 tour → fin | Nœuds DOM | Écouteurs |
 |---|---|---|---|
-| 240 (20 cycles × 12 routes) | 45,05 → 48,75 Mo (pire des 3 exécutions) | 923, constants | 19, constants |
-| 1200 (100 cycles) | 44,70 → 44,61 Mo | 923, constants | 19, constants |
+| 240 (20 cycles × 12 routes), voix du musée | 50,08 → 54,75 Mo (pire des 3 exécutions) | 925 → 926 | 20, constants |
+| 1200 (100 cycles), voix du musée | 47,95 → 48,39 Mo | 925, constants | 20, constants |
+| 240, synthèse (avant la voix du musée) | 45,05 → 48,75 Mo (pire des 3 exécutions) | 923, constants | 19, constants |
+| 1200, synthèse (avant la voix du musée) | 44,70 → 44,61 Mo | 923, constants | 19, constants |
 
-La voix reste en lecture pendant toutes les navigations (vérifié : état « playing » au départ).
+La voix reste en lecture pendant toutes les navigations (vérifié : état « playing » au départ). Sur 1200 navigations l'onglet ne monte pas : pas de fuite avec le fichier audio.
 
 ### Tests ajoutés
 
 | Script | Vérifications | Résultat |
 |---|---|---|
-| `scripts/check-player.mjs` | Lecture réelle avec le moteur vocal de Chrome (évènements start/end réels), chaque commande, chaque raccourci, file, aléatoire, répétition, fin de piste réelle, erreurs, voix muette au bout de 6 s, navigateur sans synthèse vocale, voix toujours française (y compris voix chargées en retard, et aucune voix française installée), voix en ligne en échec remplacée par une voix de l'appareil | 41/41 |
+| `scripts/check-player.mjs` | Lecture réelle avec le moteur vocal de Chrome (évènements start/end réels), chaque commande, chaque raccourci, file, aléatoire, répétition, fin de piste réelle, erreurs, voix muette au bout de 6 s, navigateur sans synthèse vocale, voix toujours française (y compris voix chargées en retard, et aucune voix française installée), voix en ligne en échec remplacée par une voix de l'appareil, voix du musée (fichier lu, temps exacts, J/L, vitesse en direct, pause, fin de fichier, menu, fermeture, fichier absent → synthèse sans nouvel essai, pause pendant le chargement respectée, fichier qui ne répond pas → synthèse au bout de 6 s, manifeste qui ne répond pas, pause/lecture venues des touches multimédia) | 55/55 |
 | `scripts/check-responsive.mjs` | 12 pages × 8 tailles d'écran (320 px à 1920 px, paysage, tablettes, tactile simulé) : débordement, texte ≥ 12 px, cibles tactiles ≥ 24 px, menu, lecteur | 513/513 |
 | `scripts/check-ui.mjs` | + exactitude de la page Mémoire, cas limites, partage | 89/89 |
 | `test/vercel.test.mjs` | En-têtes Vercel identiques à ceux du serveur, règles de réécriture | 3/3 |

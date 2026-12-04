@@ -31,6 +31,8 @@ npm test
 
 `npm run data` vérifie le contenu (années, identifiants, visites) et régénère `src/data/musee/`. `npm run build` le fait aussi.
 
+Après un changement de texte, `npm run voix` régénère la voix du musée (MP3 dans `src/audio/`, heures des phrases dans `src/data/voix.json`) pour les seules œuvres modifiées. Il lit `ELEVENLABS_API_KEY` et `ELEVENLABS_VOICE_ID` dans `.env` (non versionné) ; `npm run voix -- --voices` liste les voix du compte, `--only=philae` n'en génère qu'une. Sans cette étape, `npm test` échoue.
+
 ## Pile technique
 
 - **Front-end :** HTML, une feuille CSS et JavaScript natif en ES modules. Aucun framework, aucune dépendance d'exécution.
@@ -95,7 +97,7 @@ node scripts/check-ui.mjs --url=http://127.0.0.1:8080
 | `node scripts/measure-memory.mjs` | Mesure mémoire automatisée avec Chrome (voir `scripts/measure.md`) |
 | `npm run diagrams` | Régénère les diagrammes de `docs/architecture.md` (mermaid-cli requis : `npm i -g @mermaid-js/mermaid-cli`) |
 | `node scripts/check-ui.mjs` | 89 vérifications de l'interface dans un vrai Chrome : pages × 4 largeurs, clics rapides, mouvement réduit, clavier, exactitude de la page Mémoire, partage, erreurs console et CSP |
-| `node scripts/check-player.mjs` | 41 vérifications de l'audioguide avec le vrai moteur vocal de Chrome : chaque commande, raccourci, file, erreurs |
+| `node scripts/check-player.mjs` | 55 vérifications de l'audioguide avec le vrai moteur vocal de Chrome : chaque commande, raccourci, file, erreurs |
 | `node scripts/check-responsive.mjs` | 513 vérifications : 12 pages × 8 tailles d'écran (320 à 1920 px, tactile simulé), lecteur ouvert |
 
 ## Docker

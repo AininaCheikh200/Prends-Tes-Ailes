@@ -29,6 +29,7 @@ const TYPES = {
   '.jpeg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
+  '.mp3': 'audio/mpeg',
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
 };
@@ -75,6 +76,27 @@ export function createServer({ root, production = false, rateLimit = 600, trustP
     }
   }
 
+  /**
+   * Parses a single `Range: bytes=…` header against a file size: { start, end } (inclusive),
+   * null when there is none, or 'invalid' (malformed, several ranges, or outside the file).
+   * Browsers need it to move around inside an audio file.
+   */
+  function parseRange(header, size) {
+    if (header === undefined) return null;
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(header).trim());
+    if (!m || (m[1] === '' && m[2] === '')) return 'invalid';
+    let start;
+    let end;
+    if (m[1] === '') {
+      start = Math.max(0, size - Number(m[2])); // suffix: the last N bytes
+      end = size - 1;
+    } else {
+      start = Number(m[1]);
+      end = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
+    }
+    return start > end || start >= size ? 'invalid' : { start, end };
+  }
+
   function plain(res, code, body = '') {
     res.writeHead(code, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
     res.end(body);
@@ -115,10 +137,25 @@ export function createServer({ root, production = false, rateLimit = 600, trustP
       res.writeHead(304, h);
       return res.end();
     }
-    h['Content-Length'] = size;
-    res.writeHead(200, h);
+    let range = null;
+    if (!COMPRESSIBLE.has(ext)) {
+      h['Accept-Ranges'] = 'bytes';
+      range = parseRange(req.headers.range, size);
+      if (range === 'invalid') {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}`, 'Cache-Control': 'no-store' });
+        return res.end();
+      }
+    }
+    if (range) {
+      h['Content-Range'] = `bytes ${range.start}-${range.end}/${size}`;
+      h['Content-Length'] = range.end - range.start + 1;
+      res.writeHead(206, h);
+    } else {
+      h['Content-Length'] = size;
+      res.writeHead(200, h);
+    }
     if (req.method === 'HEAD') return res.end();
-    await pipeline(createReadStream(source, { highWaterMark: 16 * 1024 }), res);
+    await pipeline(createReadStream(source, { highWaterMark: 16 * 1024, ...range }), res);
   }
 
   async function handle(req, res) {

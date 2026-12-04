@@ -2,9 +2,21 @@
 // downloaded the first time a visitor presses one of them, never before.
 import { svg, headphones, listIcon, pause, check } from './icons.js';
 import { el } from './musee-ui.js';
+import { trackText } from './track-text.js';
 
 let loading = null;
-export const loadPlayer = () => (loading ??= import('./player.js'));
+// The museum voice manifest (src/data/voix.json) comes with the player; without it (not generated,
+// offline), the player reads with the browser's speech synthesis.
+export const loadPlayer = () =>
+  (loading ??= import('./player.js').then(async (m) => {
+    try {
+      const r = await fetch('/data/voix.json', { signal: AbortSignal.timeout(4000) });
+      if (r.ok) m.setManifest(await r.json());
+    } catch {
+      // no museum voice: speech synthesis
+    }
+    return m;
+  }));
 const supported = typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined';
 
 /** Track for one exhibit: the text read aloud says whether it is real or imagined. */
@@ -14,7 +26,7 @@ export function trackFromOeuvre(o, salleNom) {
     titre: o.titre,
     sub: `${salleNom ? `${salleNom} · ` : ''}${o.annee}${o.futur ? ' · imaginé' : ''}`,
     href: `/oeuvre/${o.id}`,
-    text: `${o.titre}. ${o.futur ? `Souvenir du futur, imaginé, en ${o.annee}.` : `En ${o.annee}.`} ${o.qui ? `${o.qui}. ` : ''}${o.texte}`,
+    text: trackText(o),
   };
 }
 

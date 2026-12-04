@@ -1,10 +1,15 @@
-// Audioguide player: a queue of exhibit labels read aloud by the browser's speech synthesis.
+// Audioguide player: a queue of exhibit labels read aloud.
 // Loaded on the first "Écouter" press (dynamic import), then lives in the app shell for the whole
 // visit: playback continues while the visitor changes page.
 //
-// Honest timing: speech synthesis gives no duration. Progress is measured on the TEXT (sentence by
-// sentence, word by word when the voice reports boundaries). Times are estimated from the speaking
-// rate measured on this device, and shown with "≈".
+// Two engines behind the same controls:
+// - « Voix du musée »: MP3s generated once with ElevenLabs (scripts/generate-voice.mjs), with the
+//   start time of every sentence (src/data/voix.json). Times are exact.
+// - The browser's speech synthesis: fallback when a file is missing or fails, or when the visitor
+//   picks a device voice. It gives no duration: progress is measured on the TEXT (sentence by
+//   sentence, word by word when the voice reports boundaries), times are estimated and shown with "≈".
+// In both cases the position is a character offset in the text, so captions, sentence skips and
+// seeking work the same way.
 //
 // Memory: one queue (max 60 tracks), one utterance alive at a time, a 250 ms UI timer only while
 // speaking, every listener registered once for the app lifetime.
@@ -26,29 +31,13 @@ import {
   keyboard,
 } from './icons.js';
 import { isFrench, pickFrenchVoice } from './voices.js';
+import { sentences } from './track-text.js';
 
 const synth = typeof speechSynthesis !== 'undefined' ? speechSynthesis : null;
 export const supported = Boolean(synth && typeof SpeechSynthesisUtterance !== 'undefined');
 const MAX_QUEUE = 60;
 const RATES = [0.75, 1, 1.25, 1.5, 2];
 const DEFAULT_CPS = 14; // French speech, characters per second at rate 1, until measured
-
-// ---------- Text -> sentences ----------
-export function sentences(text) {
-  const parts = String(text)
-    .replace(/\s+/g, ' ')
-    .trim()
-    .match(/[^.!?…]+[.!?…]*[»"’)\]]*\s*/g);
-  const out = [];
-  for (const p of parts ?? [String(text)]) {
-    const s = p.trim();
-    if (!s) continue;
-    // Very long sentences are split on ; or : so a single utterance stays short (Chrome cuts long ones).
-    if (s.length > 220) out.push(...s.split(/(?<=[;:])\s+/).filter(Boolean));
-    else out.push(s);
-  }
-  return out.length ? out : [String(text)];
-}
 
 function prepare(t) {
   const chunks = sentences(t.text);
@@ -87,6 +76,152 @@ let watchdog = 0;
 let uiTimer = 0;
 const listeners = new Set();
 
+// ---------- Museum voice (pre-generated files) ----------
+export const MUSEUM = 'musee';
+let manifest = null; // { voix, modele, oeuvres: { <id>: { h, l, d, s: [sentence starts, s] } } }
+const fileFailed = new Set(); // track ids whose file failed in this session: synthesis instead
+let audio = null; // one <audio> element, never in the DOM, created on first use
+let fileTrack = ''; // id of the track loaded in `audio`
+let mode = 'speech'; // engine of the reading in progress: 'speech' | 'file'
+
+/** Called once by listen.js with src/data/voix.json (absent file: the museum voice is not offered). */
+export function setManifest(m) {
+  if (manifest || !m?.oeuvres) return;
+  manifest = m;
+  if (!chosenByUser) state.voiceURI = MUSEUM;
+  notify();
+}
+
+/** Manifest entry of a track, only if the file reads exactly this text (a summary-only track does not). */
+function fileEntry(t) {
+  const e = t && manifest?.oeuvres[t.id];
+  return e && e.l === t.text.length && e.s.length === t.chunks.length ? e : null;
+}
+const useFile = (t) => state.voiceURI === MUSEUM && !fileFailed.has(t?.id) && Boolean(fileEntry(t));
+
+/** Characters → seconds in the file, linear inside a sentence. */
+function timeAt(t, e, chars) {
+  const i = Math.max(
+    0,
+    t.starts.findLastIndex((c) => c <= chars),
+  );
+  const c0 = t.starts[i];
+  const c1 = t.starts[i + 1] ?? t.total;
+  const s0 = e.s[i];
+  const s1 = e.s[i + 1] ?? e.d;
+  return s0 + (s1 - s0) * Math.min(1, Math.max(0, (chars - c0) / Math.max(1, c1 - c0)));
+}
+
+/** Seconds in the file → characters, linear inside a sentence. */
+function charsAt(t, e, secs) {
+  const i = Math.max(
+    0,
+    e.s.findLastIndex((x) => x <= secs),
+  );
+  const s0 = e.s[i];
+  const s1 = e.s[i + 1] ?? e.d;
+  const c0 = t.starts[i];
+  const c1 = t.starts[i + 1] ?? t.total;
+  return Math.min(t.total, c0 + (c1 - c0) * Math.min(1, Math.max(0, (secs - s0) / Math.max(0.01, s1 - s0))));
+}
+
+const filePlaying = () => mode === 'file' && (state.status === 'playing' || state.status === 'loading');
+
+function getAudio() {
+  if (audio) return audio;
+  audio = new Audio();
+  audio.preload = 'auto';
+  audio.addEventListener('timeupdate', () => {
+    const t = current();
+    const e = fileEntry(t);
+    if (mode !== 'file' || !e || t.id !== fileTrack || state.status !== 'playing') return;
+    const c = Math.max(
+      0,
+      e.s.findLastIndex((x) => x <= audio.currentTime),
+    );
+    if (c !== state.chunk) {
+      state.chunk = c;
+      state.offset = 0;
+    }
+  });
+  audio.addEventListener('ended', () => {
+    if (mode === 'file' && state.status === 'playing') trackEnded();
+  });
+  audio.addEventListener('error', () => {
+    const t = current();
+    if (mode === 'file' && t && t.id === fileTrack && audio.getAttribute('src')) fileFailedFor(t);
+  });
+  // Paused or resumed from outside the player (media keys, lock screen, headphones unplugged).
+  // Our own pause/play happen while the status is already 'paused'/'loading', so they are ignored here.
+  audio.addEventListener('pause', () => {
+    if (mode !== 'file' || state.status !== 'playing' || audio.ended) return;
+    freeze();
+    stopSpeech();
+    setStatus('paused');
+  });
+  audio.addEventListener('play', () => {
+    if (mode === 'file' && state.status === 'paused' && fileTrack === current()?.id) {
+      token += 1; // any pending play() of ours is now stale
+      setStatus('playing');
+    }
+  });
+  return audio;
+}
+
+/** The file is missing or broken: the same sentence goes on with the device voice, file not retried. */
+function fileFailedFor(t) {
+  if (fileFailed.has(t.id)) return; // the error event and the play() rejection both report it
+  freeze();
+  fileFailed.add(t.id);
+  mode = 'speech';
+  releaseFile();
+  // Paused meanwhile (the error came late): stay paused, the device voice takes over at the next play.
+  if (state.status !== 'playing' && state.status !== 'loading') return notify();
+  liveMessage('Voix du musée indisponible : lecture avec la voix de l’appareil');
+  speakCurrent();
+}
+
+function playFile(t, my) {
+  mode = 'file';
+  const e = fileEntry(t);
+  const a = getAudio();
+  if (fileTrack !== t.id || a.error) {
+    a.src = `/audio/${encodeURIComponent(t.id)}.mp3`;
+    fileTrack = t.id;
+  }
+  a.playbackRate = state.rate;
+  a.volume = state.volume;
+  a.muted = state.muted;
+  a.currentTime = timeAt(t, e, t.starts[state.chunk] + state.offset);
+  setStatus('loading');
+  // A file that never answers (bad connection): the device voice takes over after 6 s.
+  watchdog = setTimeout(() => {
+    if (my === token && state.status === 'loading') fileFailedFor(t);
+  }, 6000);
+  a.play().then(
+    () => {
+      if (my !== token) return;
+      clearTimeout(watchdog);
+      setStatus('playing');
+    },
+    (err) => {
+      if (my !== token) return;
+      if (err?.name === 'NotAllowedError')
+        setStatus('error', 'Le navigateur bloque la lecture : appuyez de nouveau sur Lecture.');
+      else if (err?.name !== 'AbortError') fileFailedFor(t);
+    },
+  );
+}
+
+/** Stops the file and lets the browser free its decoder (closing the player). */
+function releaseFile() {
+  if (!audio) return;
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  fileTrack = '';
+}
+
 const current = () => state.queue[state.order[state.pos]] ?? null;
 const notify = () => listeners.forEach((fn) => fn(snapshot()));
 
@@ -102,6 +237,7 @@ function charPosition() {
   if (!t) return 0;
   const base = t.starts[state.chunk] + state.offset;
   if (state.status !== 'playing') return base;
+  if (mode === 'file' && audio && fileTrack === t.id) return charsAt(t, fileEntry(t), audio.currentTime);
   const len = t.chunks[state.chunk].length - state.offset;
   const inside = boundary >= 0 ? boundary : Math.min(len, ((performance.now() - startedAt) / 1000) * cps * state.rate);
   return Math.min(t.total, base + inside);
@@ -110,7 +246,9 @@ function charPosition() {
 export function snapshot() {
   const t = current();
   const pos = charPosition();
-  const secs = (chars) => chars / (cps * state.rate);
+  const e = t && useFile(t) ? fileEntry(t) : null;
+  // File: real seconds of the recording at the chosen speed. Speech: estimated from the speaking rate.
+  const secs = e ? (chars) => timeAt(t, e, chars) / state.rate : (chars) => chars / (cps * state.rate);
   return {
     ...state,
     track: t,
@@ -120,7 +258,8 @@ export function snapshot() {
     elapsed: t ? secs(pos) : 0,
     duration: t ? secs(t.total) : 0,
     sentence: t ? t.chunks[state.chunk] : '',
-    exact: boundary >= 0,
+    exact: boundary >= 0 || Boolean(e),
+    timed: Boolean(e), // durations are known (file), not estimated
   };
 }
 
@@ -134,6 +273,7 @@ function loadVoices() {
   if (all.length) voicesLoaded = true;
   voices = all.filter((v) => isFrench(v.lang));
   // Chrome adds its own voices after the system ones: re-pick unless the visitor chose a voice.
+  if (state.voiceURI === MUSEUM && manifest) return notify();
   if (!chosenByUser || !voices.some((v) => v.voiceURI === state.voiceURI))
     state.voiceURI = pickFrenchVoice(voices, failed)?.voiceURI ?? '';
   notify();
@@ -147,8 +287,10 @@ function fallBack(voice, message) {
   failed.add(voice.voiceURI);
   const next = voice.localService ? null : pickFrenchVoice(voices, failed);
   if (!next) return setStatus('error', message);
-  state.voiceURI = next.voiceURI;
-  chosenByUser = false;
+  if (state.voiceURI !== MUSEUM) {
+    state.voiceURI = next.voiceURI;
+    chosenByUser = false;
+  }
   liveMessage(`Voix ${voice.name} indisponible : lecture avec ${next.name}`);
   speakCurrent();
 }
@@ -192,6 +334,7 @@ function stopSpeech() {
   if (utterance) utterance.onstart = utterance.onend = utterance.onerror = utterance.onboundary = null;
   utterance = null;
   if (synth && (synth.speaking || synth.pending)) synth.cancel();
+  if (audio && !audio.paused) audio.pause();
 }
 
 function speakCurrent() {
@@ -199,6 +342,9 @@ function speakCurrent() {
   if (!t || !supported) return;
   stopSpeech();
   const my = token;
+  if (useFile(t)) return playFile(t, my);
+  mode = 'speech';
+  if (fileTrack) releaseFile(); // a speech track: free the previous file's decoder
   if (!voicesLoaded) {
     setStatus('loading');
     voicesReady().then(() => {
@@ -416,6 +562,11 @@ function restartIfPlaying() {
 
 export function setRate(r) {
   if (!RATES.includes(r)) return;
+  if (filePlaying()) {
+    state.rate = r; // applied live, no restart
+    audio.playbackRate = r;
+    return notify();
+  }
   freeze();
   state.rate = r;
   restartIfPlaying();
@@ -431,6 +582,11 @@ export function setVolume(v) {
   state.volume = Math.min(Math.max(v, 0), 1);
   state.muted = state.volume === 0;
   notify();
+  if (filePlaying()) {
+    audio.volume = state.volume;
+    audio.muted = state.muted;
+    return;
+  }
   // Speech volume applies per utterance: restart from the current word, debounced while dragging.
   clearTimeout(volumeTimer);
   volumeTimer = setTimeout(restartIfPlaying, 250);
@@ -439,11 +595,16 @@ export function toggleMute() {
   state.muted = !state.muted;
   if (!state.muted && state.volume === 0) state.volume = 0.8;
   liveMessage(state.muted ? 'Son coupé' : 'Son rétabli');
+  if (filePlaying()) {
+    audio.muted = state.muted;
+    audio.volume = state.volume;
+    return notify();
+  }
   restartIfPlaying();
 }
 
 export function setVoice(uri) {
-  if (!voices.some((v) => v.voiceURI === uri)) return;
+  if (!(uri === MUSEUM && manifest) && !voices.some((v) => v.voiceURI === uri)) return;
   freeze();
   failed.delete(uri); // the visitor may retry a voice that failed (connection back...)
   chosenByUser = true;
@@ -507,6 +668,7 @@ export function moveIndex(i, dir) {
 }
 export function clear() {
   stopSpeech();
+  releaseFile();
   state.queue = [];
   state.order = [];
   state.pos = -1;
@@ -757,12 +919,12 @@ function render(s) {
     p.thumb.style.transform = `translateX(${v}%)`;
     p.slider.setAttribute('aria-valuenow', String(Math.round(v)));
   });
-  set('valuetext', `${fmtLong(s.elapsed)} écoutées sur environ ${fmtLong(s.duration)}`, (v) =>
+  set('valuetext', `${fmtLong(s.elapsed)} écoutées sur ${s.timed ? '' : 'environ '}${fmtLong(s.duration)}`, (v) =>
     p.slider.setAttribute('aria-valuetext', v),
   );
   set('elapsed', fmt(s.elapsed), (v) => (p.elapsed.textContent = v));
-  // The total duration of synthetic speech is never known in advance: the remaining time is always an estimate.
-  set('remaining', `−≈${fmt(s.duration - s.elapsed)}`, (v) => (p.remaining.textContent = v));
+  // Synthetic speech has no known duration: its remaining time is an estimate (≈). Files are exact.
+  set('remaining', `−${s.timed ? '' : '≈'}${fmt(s.duration - s.elapsed)}`, (v) => (p.remaining.textContent = v));
   const playing = s.status === 'playing' || s.status === 'loading';
   set('playIcon', s.status === 'loading' ? 'loading' : playing ? 'pause' : 'play', (v) => {
     p.play.innerHTML =
@@ -794,18 +956,23 @@ function render(s) {
   });
   set('count', String(s.length), (v) => (p.count.textContent = v));
   if (p.voice) {
-    set('voices', voices.length, () => {
-      p.voice.replaceChildren(
-        ...voices.map((v) => {
-          const o = document.createElement('option');
-          o.value = v.voiceURI;
-          o.textContent = `${v.name}${v.localService ? '' : ' (en ligne)'}`;
-          return o;
-        }),
-      );
-      p.voice.disabled = voices.length < 2;
+    set('voices', `${manifest ? 1 : 0}|${voices.length}`, () => {
+      const options = voices.map((v) => {
+        const o = document.createElement('option');
+        o.value = v.voiceURI;
+        o.textContent = `${v.name}${v.localService ? '' : ' (en ligne)'}`;
+        return o;
+      });
+      if (manifest) {
+        const o = document.createElement('option');
+        o.value = MUSEUM;
+        o.textContent = 'Voix du musée (ElevenLabs)';
+        options.unshift(o);
+      }
+      p.voice.replaceChildren(...options);
+      p.voice.disabled = options.length < 2;
     });
-    if (voices.length && p.voice.value !== s.voiceURI) p.voice.value = s.voiceURI;
+    if (p.voice.options.length && p.voice.value !== s.voiceURI) p.voice.value = s.voiceURI;
   }
   if (p.queue) renderQueue(s);
 }

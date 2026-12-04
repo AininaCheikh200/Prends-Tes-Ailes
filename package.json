@@ -18,7 +18,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "diagrams": "node scripts/diagrams.mjs",
-    "data": "node scripts/build-data.mjs"
+    "data": "node scripts/build-data.mjs",
+    "voix": "node scripts/generate-voice.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

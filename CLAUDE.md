@@ -17,8 +17,8 @@ Every change is judged against that budget. Full details: `README.md`, `docs/mem
 - `npm run build`, then `npm start`: production on `dist/`
 - `npm test`: node:test (`test/`)
 - `node scripts/check-ui.mjs --url=http://127.0.0.1:8080`: 89 UI checks in real Chrome (prod server running)
-- `node scripts/check-player.mjs` (41, real speech engine, French voice enforced, Chrome's « Google français » first) and `node scripts/check-responsive.mjs` (513, 8 viewports)
-- `node scripts/measure-memory.mjs --audio`: memory with the audioguide playing (worst tab 48.75 MB headless)
+- `node scripts/check-player.mjs` (55, real speech engine + museum voice files, French voice enforced) and `node scripts/check-responsive.mjs` (513, 8 viewports)
+- `node scripts/measure-memory.mjs --audio`: memory with the audioguide playing (worst tab 54.75 MB headless with the museum voice, accepted: Chrome's audio playback costs ~2.6 MB)
 - `node scripts/measure-memory.mjs`: memory measurement, protocol in `scripts/measure.md`
 - `npm run lint` / `npm run format` / `npm run format:check`: ESLint + Prettier (dev only)
 - A PostToolUse hook (`.claude/hooks/format-lint.mjs`) formats every edited file and runs `eslint --fix`;
@@ -31,6 +31,8 @@ Every change is judged against that budget. Full details: `README.md`, `docs/mem
 
 ## Museum content
 - Single source: `content/musee.mjs`. Then `npm run data` (validates, regenerates `src/data/musee/`, never edit those).
+- Museum voice: `npm run voix` (ElevenLabs, key in `.env`, never read or print it) regenerates `src/audio/*.mp3` +
+  `src/data/voix.json` for changed texts; `npm test` fails when they are stale. Synthesis is the fallback.
 - 2006-2026 = real achievements only, verifiable facts. 2027-2046 = imagined (`futur: true`), no real person
   or organisation credited. `test/musee.test.mjs` enforces it.
 - Pages load the index + only the room they show (`src/js/lib/musee-data.js`, bounded cache).

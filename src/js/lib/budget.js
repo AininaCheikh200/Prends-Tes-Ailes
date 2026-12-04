@@ -8,7 +8,8 @@ const fmt = (n) => nf.format(n);
 
 export function mountBudget(container, { signal, headingLevel = 'p', detailsLink = true }) {
   const { limit, tab, server, date } = reference;
-  const used = tab.value + server.value;
+  // Rounded like the figures shown, so tab + server = total on screen (54,8 + 62,0 = 116,8).
+  const used = Math.round((tab.value + server.value) * 10) / 10;
   const H = headingLevel;
   container.innerHTML = `
     <div class="budget-head">
@@ -21,7 +22,7 @@ export function mountBudget(container, { signal, headingLevel = 'p', detailsLink
     </div>
     <div class="budget-scale" aria-hidden="true"><span>0</span><span>100</span><span>200</span><span>${limit} Mo</span></div>
     <dl class="budget-legend">
-      <div><dt><span class="swatch swatch-tab"></span>Onglet Chrome</dt><dd>${fmt(tab.value)} Mo<small>objectif &lt; ${tab.target} Mo</small></dd></div>
+      <div><dt><span class="swatch swatch-tab"></span>Onglet Chrome</dt><dd>${fmt(tab.value)} Mo<small>objectif &lt; ${tab.target} Mo${tab.over ? `, ${tab.over}` : ''}</small></dd></div>
       <div><dt><span class="swatch swatch-server"></span>Serveur Node.js</dt><dd>${fmt(server.value)} Mo<small>objectif &lt; ${server.target} Mo</small></dd></div>
       <div><dt><span class="swatch swatch-free"></span>Marge restante</dt><dd>${fmt(limit - used)} Mo<small>${Math.round(((limit - used) / limit) * 100)} % de la limite</small></dd></div>
     </dl>

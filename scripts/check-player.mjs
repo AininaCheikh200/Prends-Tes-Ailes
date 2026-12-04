@@ -161,6 +161,24 @@ check(
   JSON.stringify(closed),
 );
 
+// 5b. Shortcuts are ignored while typing in a field (typing a « k » must not pause the voice).
+await page.navigate(BASE + '/oeuvre/philae');
+await sleep(800);
+await click('.cartel-actions .audioguide');
+await waitFor((v) => v.status === 'playing');
+await evaluate('document.querySelector(\'.site-header a[href="/collection"]\').click()');
+await sleep(900);
+await evaluate("document.querySelector('input[name=q]').focus()");
+await key('k');
+await sleep(400);
+st = await state();
+check(
+  'raccourcis ignorés pendant la saisie dans un champ',
+  st.status === 'playing' || st.status === 'loading',
+  st.status,
+);
+await click('[data-a=close]');
+
 // 6. Room playlist: queue, next/previous, shuffle, repeat, queue panel.
 await page.navigate(BASE + '/salle/espace');
 await sleep(800);

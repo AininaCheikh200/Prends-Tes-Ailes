@@ -16,6 +16,7 @@ const PAGES = {
   '/coulisses': 'Les coulisses du musée',
   '/salle/inconnue': 'Cette salle n’existe pas',
   '/oeuvre/inconnue': 'Cette œuvre n’est pas exposée',
+  '/accessibilite': 'Accessibilité',
   '/memoire': 'Mémoire de cet onglet',
   '/mentions-legales': 'Mentions légales',
   '/confidentialite': 'Confidentialité et cookies',

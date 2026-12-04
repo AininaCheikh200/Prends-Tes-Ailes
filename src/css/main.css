@@ -2668,7 +2668,7 @@ code {
   color: var(--danger);
 }
 body.has-player {
-  padding-bottom: 9.5rem;
+  padding-bottom: var(--player-h, 9.5rem);
 }
 .player {
   position: fixed;
@@ -2978,9 +2978,6 @@ body.has-player {
 
 /* Phones and small tablets: a compact bar that expands into a sheet with every control. */
 @media (max-width: 51.99rem) {
-  body.has-player {
-    padding-bottom: 8rem;
-  }
   .player-bar {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }

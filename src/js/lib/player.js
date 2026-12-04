@@ -566,6 +566,16 @@ function ensureUI() {
   announcer = p.live;
   document.body.append(root);
   document.body.classList.add('has-player');
+  // Reserve exactly the player's height under the page (it changes with the screen, the expanded
+  // sheet, the queue panel or an error line), so the end of the page is never hidden behind it.
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(([e]) =>
+      document.documentElement.style.setProperty(
+        '--player-h',
+        `${Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? root.offsetHeight)}px`,
+      ),
+    ).observe(root);
+  }
   ui = { root, p, renderedQueue: '' };
 
   const actions = {

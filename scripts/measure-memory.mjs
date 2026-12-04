@@ -25,7 +25,7 @@ const URL_ = arg('url', 'http://127.0.0.1:8080');
 const CYCLES = Number(arg('cycles', 10));
 const ROUTES = arg(
   'routes',
-  '/salle/espace,/oeuvre/crispr,/collection,/visites,/visite/express,/coulisses,/memoire,/mentions-legales,/confidentialite,/page-inexistante,/',
+  '/salle/espace,/oeuvre/crispr,/collection,/visites,/visite/express,/coulisses,/memoire,/accessibilite,/mentions-legales,/confidentialite,/page-inexistante,/',
 ).split(',');
 const PORT = arg('port', new URL(URL_).port || '80');
 const HEADED = process.argv.includes('--headed');

@@ -69,20 +69,20 @@
     {
       "file": "index.html",
       "raw": 4125,
-      "gz": 1372,
-      "br": 1132
+      "gz": 1373,
+      "br": 1124
     },
     {
-      "file": "js/app-CEOUSND2.js",
+      "file": "js/app-C56JUOFK.js",
       "raw": 5201,
-      "gz": 2324,
-      "br": 2028
+      "gz": 2322,
+      "br": 2031
     },
     {
-      "file": "js/chunks/accessibilite-GLVXRPPE.js",
-      "raw": 5123,
-      "gz": 2054,
-      "br": 1897
+      "file": "js/chunks/accessibilite-BQC6VKH4.js",
+      "raw": 5399,
+      "gz": 2168,
+      "br": 2006
     },
     {
       "file": "js/chunks/chunk-4BAQBXKT.js",
@@ -97,16 +97,16 @@
       "br": 288
     },
     {
+      "file": "js/chunks/chunk-AEJXZWUR.js",
+      "raw": 2157,
+      "gz": 1201,
+      "br": 1074
+    },
+    {
       "file": "js/chunks/chunk-AO7OUAWV.js",
       "raw": 2856,
       "gz": 1395,
       "br": 1224
-    },
-    {
-      "file": "js/chunks/chunk-CQ77D4C7.js",
-      "raw": 2123,
-      "gz": 1182,
-      "br": 1053
     },
     {
       "file": "js/chunks/chunk-GKXAA7PH.js",
@@ -139,10 +139,10 @@
       "br": 1916
     },
     {
-      "file": "js/chunks/confidentialite-ME4ANQWB.js",
-      "raw": 3342,
-      "gz": 1469,
-      "br": 1334
+      "file": "js/chunks/confidentialite-AVR3TRKA.js",
+      "raw": 3449,
+      "gz": 1515,
+      "br": 1383
     },
     {
       "file": "js/chunks/coulisses-AXEBYW5Y.js",
@@ -157,16 +157,16 @@
       "br": 3643
     },
     {
-      "file": "js/chunks/mentions-legales-EEIC6TH6.js",
-      "raw": 1584,
-      "gz": 742,
-      "br": 667
+      "file": "js/chunks/mentions-legales-P6PHC63W.js",
+      "raw": 1724,
+      "gz": 805,
+      "br": 723
     },
     {
-      "file": "js/chunks/musee-UPH557JZ.js",
+      "file": "js/chunks/musee-XBHDKNEI.js",
       "raw": 11315,
-      "gz": 4144,
-      "br": 3745
+      "gz": 4146,
+      "br": 3753
     },
     {
       "file": "js/chunks/not-found-LLT772HQ.js",
@@ -175,28 +175,28 @@
       "br": 622
     },
     {
-      "file": "js/chunks/oeuvre-EL2C72F7.js",
+      "file": "js/chunks/oeuvre-VZGZYCJQ.js",
       "raw": 3792,
-      "gz": 1877,
-      "br": 1693
+      "gz": 1876,
+      "br": 1705
     },
     {
-      "file": "js/chunks/player-5SPX2DT2.js",
-      "raw": 21203,
-      "gz": 7686,
-      "br": 7043
+      "file": "js/chunks/player-WTU66HOW.js",
+      "raw": 21562,
+      "gz": 7769,
+      "br": 7117
     },
     {
-      "file": "js/chunks/salle-C6MOFS6B.js",
+      "file": "js/chunks/salle-VMPNZT67.js",
       "raw": 2659,
-      "gz": 1326,
-      "br": 1223
+      "gz": 1325,
+      "br": 1222
     },
     {
-      "file": "js/chunks/visite-MWBVG57Z.js",
+      "file": "js/chunks/visite-Z3ZCSRBB.js",
       "raw": 6349,
       "gz": 2908,
-      "br": 2626
+      "br": 2625
     },
     {
       "file": "js/chunks/visites-44QDTJG7.js",

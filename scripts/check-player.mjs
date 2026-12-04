@@ -82,7 +82,13 @@ await s('Fetch.enable', { patterns: [{ urlPattern: '*/data/voix.json*' }, { urlP
 page.on('Fetch.requestPaused', ({ requestId, request }) => {
   const isAudio = request.url.includes('/audio/');
   if (isAudio) audioRequests.push(request.url);
-  const ok = museum === 'on' || (museum === 'on-404' && !isAudio);
+  if (museum === 'hang-audio' && isAudio) return; // never answered: the player must not wait forever
+  if (museum === 'hang-manifest' && !isAudio) return;
+  if (museum === 'slow-404' && isAudio)
+    return sleep(1500).then(() =>
+      s('Fetch.fulfillRequest', { requestId, responseCode: 404, body: '' }).catch(() => {}),
+    );
+  const ok = museum === 'on' || museum === 'hang-audio' || ((museum === 'on-404' || museum === 'slow-404') && !isAudio);
   if (!ok) return s('Fetch.fulfillRequest', { requestId, responseCode: 404, body: '' }).catch(() => {});
   // Audio is answered like server/server.mjs does: Range requests get 206 slices (needed to seek).
   const range =
@@ -514,9 +520,73 @@ const tries404 = audioRequests.length;
 await key('l');
 await sleep(800);
 check(
-  'fichier absent : pas redemandé pendant la visite',
-  audioRequests.length === tries404 && tries404 >= 1,
-  `${audioRequests.length} requête(s)`,
+  'fichier absent : pas redemandé pendant la visite, l’ancien fichier est libéré',
+  audioRequests.length === tries404 && tries404 >= 1 && (await audio()).src === '',
+  `${audioRequests.length} requête(s) · src « ${(await audio()).src} »`,
+);
+await click('[data-a=close]');
+
+// Pause pressed while the file is still loading, then the file turns out missing: stay paused.
+museum = 'slow-404';
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+let n0 = await evaluate('window.__utt.length');
+await click('.cartel-actions .audioguide');
+await sleep(250);
+await key('k');
+await sleep(2600);
+st = await state();
+check(
+  'pause pendant le chargement, puis fichier absent : le lecteur reste en pause, aucune voix',
+  st.status === 'paused' && st.utt === n0 && !st.speaking,
+  `${st.status} · ${st.utt - n0} phrase(s) · speaking=${st.speaking}`,
+);
+await click('[data-a=close]');
+
+// A file that never answers: after a few seconds, the device voice takes over.
+museum = 'hang-audio';
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+n0 = await evaluate('window.__utt.length');
+await click('.cartel-actions .audioguide');
+st = await waitFor((v) => v.status === 'playing' && v.utt > n0, 14000);
+check(
+  'fichier qui ne répond pas : la voix de l’appareil prend le relais',
+  st?.status === 'playing' && /^fr/i.test(st.last?.voiceLang ?? ''),
+  `${st?.status} · ${st?.last?.voice}`,
+);
+await click('[data-a=close]');
+
+// The manifest itself never answers: « Écouter » still works, with the device voice.
+museum = 'hang-manifest';
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+n0 = await evaluate('window.__utt.length');
+await click('.cartel-actions .audioguide');
+st = await waitFor((v) => v.status === 'playing' && v.utt > n0, 12000);
+check(
+  'manifeste qui ne répond pas : « Écouter » lit quand même (voix de l’appareil)',
+  st?.status === 'playing',
+  st?.status,
+);
+await click('[data-a=close]');
+
+// Paused or resumed from outside the player (media keys, headphones unplugged): the player follows.
+museum = 'on';
+await page.navigate(BASE + '/oeuvre/' + espace[0].id);
+await sleep(800);
+await click('.cartel-actions .audioguide');
+await waitFor((v) => v.status === 'playing', 8000);
+await sleep(600);
+await evaluate('window.__audio.pause()');
+st = await waitFor((v) => v.status === 'paused', 2000);
+const ext1 = st?.status;
+await evaluate('window.__audio.play()');
+st = await waitFor((v) => v.status === 'playing', 2000);
+check(
+  'pause / lecture venues de l’extérieur (touches multimédia) : le lecteur suit',
+  ext1 === 'paused' && st?.status === 'playing',
+  `${ext1} → ${st?.status}`,
 );
 await click('[data-a=close]');
 museum = 'off';

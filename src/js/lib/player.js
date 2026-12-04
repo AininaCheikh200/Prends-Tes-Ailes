@@ -151,6 +151,20 @@ function getAudio() {
     const t = current();
     if (mode === 'file' && t && t.id === fileTrack && audio.getAttribute('src')) fileFailedFor(t);
   });
+  // Paused or resumed from outside the player (media keys, lock screen, headphones unplugged).
+  // Our own pause/play happen while the status is already 'paused'/'loading', so they are ignored here.
+  audio.addEventListener('pause', () => {
+    if (mode !== 'file' || state.status !== 'playing' || audio.ended) return;
+    freeze();
+    stopSpeech();
+    setStatus('paused');
+  });
+  audio.addEventListener('play', () => {
+    if (mode === 'file' && state.status === 'paused' && fileTrack === current()?.id) {
+      token += 1; // any pending play() of ours is now stale
+      setStatus('playing');
+    }
+  });
   return audio;
 }
 
@@ -160,6 +174,9 @@ function fileFailedFor(t) {
   freeze();
   fileFailed.add(t.id);
   mode = 'speech';
+  releaseFile();
+  // Paused meanwhile (the error came late): stay paused, the device voice takes over at the next play.
+  if (state.status !== 'playing' && state.status !== 'loading') return notify();
   liveMessage('Voix du musée indisponible : lecture avec la voix de l’appareil');
   speakCurrent();
 }
@@ -168,7 +185,7 @@ function playFile(t, my) {
   mode = 'file';
   const e = fileEntry(t);
   const a = getAudio();
-  if (fileTrack !== t.id) {
+  if (fileTrack !== t.id || a.error) {
     a.src = `/audio/${encodeURIComponent(t.id)}.mp3`;
     fileTrack = t.id;
   }
@@ -177,9 +194,15 @@ function playFile(t, my) {
   a.muted = state.muted;
   a.currentTime = timeAt(t, e, t.starts[state.chunk] + state.offset);
   setStatus('loading');
+  // A file that never answers (bad connection): the device voice takes over after 6 s.
+  watchdog = setTimeout(() => {
+    if (my === token && state.status === 'loading') fileFailedFor(t);
+  }, 6000);
   a.play().then(
     () => {
-      if (my === token) setStatus('playing');
+      if (my !== token) return;
+      clearTimeout(watchdog);
+      setStatus('playing');
     },
     (err) => {
       if (my !== token) return;
@@ -321,6 +344,7 @@ function speakCurrent() {
   const my = token;
   if (useFile(t)) return playFile(t, my);
   mode = 'speech';
+  if (fileTrack) releaseFile(); // a speech track: free the previous file's decoder
   if (!voicesLoaded) {
     setStatus('loading');
     voicesReady().then(() => {

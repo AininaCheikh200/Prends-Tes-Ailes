@@ -41,7 +41,11 @@ export function manifestProblems(manifest, oeuvres, hasMp3) {
       continue;
     }
     const text = trackText(o);
-    if (e.h !== trackHash(text, manifest.voix, manifest.modele) || e.l !== text.length)
+    if (
+      e.h !== trackHash(text, manifest.voix, manifest.modele) ||
+      e.l !== text.length ||
+      e.s?.length !== sentences(text).length
+    )
       out.push(`${id} : le texte a changé depuis la voix enregistrée (lancez npm run voix)`);
     if (!hasMp3(id)) out.push(`${id} : fichier src/audio/${id}.mp3 manquant (lancez npm run voix)`);
   }

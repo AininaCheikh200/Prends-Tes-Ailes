@@ -10,7 +10,7 @@ let loading = null;
 export const loadPlayer = () =>
   (loading ??= import('./player.js').then(async (m) => {
     try {
-      const r = await fetch('/data/voix.json');
+      const r = await fetch('/data/voix.json', { signal: AbortSignal.timeout(4000) });
       if (r.ok) m.setManifest(await r.json());
     } catch {
       // no museum voice: speech synthesis

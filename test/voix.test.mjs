@@ -34,12 +34,17 @@ test('trackHash: 12 characters, stable, changes with the voice or the text', () 
 });
 
 import { manifestProblems } from '../scripts/lib/voix.mjs';
-import { trackText } from '../src/js/lib/track-text.js';
+import { sentences, trackText } from '../src/js/lib/track-text.js';
 import { existsSync, readFileSync } from 'node:fs';
 import { oeuvres } from '../content/musee.mjs';
 
 const o = { id: 'philae', titre: 'Philae', annee: 2014, texte: 'Un atterrisseur.' };
-const entry = (ex, voix = 'v') => ({ h: trackHash(trackText(ex), voix, MODEL), l: trackText(ex).length, d: 2, s: [0] });
+const entry = (ex, voix = 'v') => ({
+  h: trackHash(trackText(ex), voix, MODEL),
+  l: trackText(ex).length,
+  d: 2,
+  s: sentences(trackText(ex)).map((_, i) => i * 0.5),
+});
 
 test('manifestProblems: up-to-date manifest has no problem', () => {
   const m = { voix: 'v', modele: MODEL, oeuvres: { philae: entry(o) } };
@@ -70,4 +75,12 @@ test('the committed museum voice matches the current exhibit texts', () => {
   const m = JSON.parse(readFileSync(file, 'utf8'));
   const has = (id) => existsSync(new URL(`../src/audio/${id}.mp3`, import.meta.url));
   assert.deepEqual(manifestProblems(m, oeuvres, has), []);
+});
+
+test('manifestProblems: sentence times that no longer match the splitter are reported', () => {
+  const e = entry(o);
+  const m = { voix: 'v', modele: MODEL, oeuvres: { philae: { ...e, s: [0, 1, 2, 3, 4, 5, 6] } } };
+  const p = manifestProblems(m, [o], () => true);
+  assert.equal(p.length, 1);
+  assert.match(p[0], /philae/);
 });

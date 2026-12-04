@@ -3,7 +3,7 @@
 import { svg, arrowLeft, arrowRight } from '../lib/icons.js';
 import { getOeuvre } from '../lib/musee-data.js';
 import { el, picto, badge, stateMessage } from '../lib/musee-ui.js';
-import { audioguideButton } from '../lib/audioguide.js';
+import { listenControls, trackFromOeuvre } from '../lib/listen.js';
 
 export default async function mount(root, { signal, params }) {
   document.title = 'Œuvre · NightShift';
@@ -69,11 +69,8 @@ export default async function mount(root, { signal, params }) {
   if (o.futur) row('Statut', 'Souvenir rapporté de 2046 : cette réussite est imaginée.');
 
   const actions = el('div', 'cartel-actions');
-  const audio = audioguideButton(
-    () => `${o.titre}. ${o.futur ? `Souvenir du futur, imaginé, en ${o.annee}` : `En ${o.annee}`}. ${o.texte}`,
-    { signal },
-  );
-  if (audio) actions.append(audio);
+  const listen = listenControls({ getTracks: () => [trackFromOeuvre(o, salle.nom)], id: o.id, signal });
+  if (listen) actions.append(listen);
 
   const aside = el('aside', 'cartel-aside');
   aside.append(picto(salle.picto, 'room-picto room-picto--lg'));

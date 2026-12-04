@@ -3,6 +3,7 @@
 import { svg, arrowLeft, arrowRight } from '../lib/icons.js';
 import { getIndex, getSalle } from '../lib/musee-data.js';
 import { el, picto, exhibitCard, stateMessage, plural } from '../lib/musee-ui.js';
+import { listenControls, trackFromOeuvre } from '../lib/listen.js';
 
 export default async function mount(root, { signal, params }) {
   document.title = 'Salle · NightShift';
@@ -95,6 +96,15 @@ export default async function mount(root, { signal, params }) {
     dir === 'prev' ? a.append(t) : a.prepend(t);
     nav.append(a);
   }
+
+  // The whole room as an audioguide playlist, in the same order as on screen.
+  const listen = listenControls({
+    label: 'Écouter toute la salle',
+    queueLabel: 'Ajouter la salle à la file',
+    getTracks: () => room.oeuvres.map((o) => trackFromOeuvre(o, salle.court)),
+    signal,
+  });
+  if (listen) head.append(listen);
 
   const body = el('div', 'wrap room-body');
   body.append(list);

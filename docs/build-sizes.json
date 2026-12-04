@@ -1,10 +1,10 @@
 {
   "files": [
     {
-      "file": "css/main-2NAVAY34.css",
-      "raw": 41302,
-      "gz": 8572,
-      "br": 7641
+      "file": "css/main-YSL56G5V.css",
+      "raw": 47628,
+      "gz": 9645,
+      "br": 8560
     },
     {
       "file": "data/musee/index.json",
@@ -63,13 +63,13 @@
     {
       "file": "index.html",
       "raw": 4060,
-      "gz": 1354,
+      "gz": 1356,
       "br": 1110
     },
     {
-      "file": "js/app-6MA34ZR4.js",
+      "file": "js/app-NQCVNOVQ.js",
       "raw": 5128,
-      "gz": 2303,
+      "gz": 2301,
       "br": 2007
     },
     {
@@ -79,22 +79,22 @@
       "br": 414
     },
     {
-      "file": "js/chunks/chunk-66T47ME2.js",
-      "raw": 3399,
-      "gz": 1373,
-      "br": 1216
-    },
-    {
-      "file": "js/chunks/chunk-CR2WN2QI.js",
+      "file": "js/chunks/chunk-7QXSY7GJ.js",
       "raw": 1881,
-      "gz": 995,
-      "br": 854
+      "gz": 996,
+      "br": 850
     },
     {
-      "file": "js/chunks/chunk-HU4KKLCO.js",
+      "file": "js/chunks/chunk-EA7UKP4K.js",
+      "raw": 2093,
+      "gz": 1151,
+      "br": 1035
+    },
+    {
+      "file": "js/chunks/chunk-EXETEHKO.js",
       "raw": 2856,
       "gz": 1394,
-      "br": 1224
+      "br": 1214
     },
     {
       "file": "js/chunks/chunk-JRLTPWKY.js",
@@ -103,10 +103,10 @@
       "br": 931
     },
     {
-      "file": "js/chunks/chunk-NO5DR6NW.js",
-      "raw": 782,
-      "gz": 476,
-      "br": 388
+      "file": "js/chunks/chunk-LY543A3A.js",
+      "raw": 4624,
+      "gz": 1726,
+      "br": 1520
     },
     {
       "file": "js/chunks/chunk-YQB4Q3LE.js",
@@ -115,70 +115,76 @@
       "br": 108
     },
     {
-      "file": "js/chunks/collection-GXPV76FQ.js",
+      "file": "js/chunks/collection-WC6246FB.js",
       "raw": 4973,
-      "gz": 2188,
+      "gz": 2190,
       "br": 1918
     },
     {
-      "file": "js/chunks/confidentialite-5VLLORTZ.js",
+      "file": "js/chunks/confidentialite-PFLWH7PP.js",
       "raw": 2695,
-      "gz": 1189,
+      "gz": 1191,
       "br": 1061
     },
     {
-      "file": "js/chunks/coulisses-ABEKKS26.js",
+      "file": "js/chunks/coulisses-EPT2WNJN.js",
       "raw": 4906,
-      "gz": 1811,
-      "br": 1605
+      "gz": 1810,
+      "br": 1607
     },
     {
-      "file": "js/chunks/memoire-GZUGRRIB.js",
+      "file": "js/chunks/memoire-7NW35C54.js",
       "raw": 10444,
-      "gz": 3811,
-      "br": 3403
+      "gz": 3813,
+      "br": 3408
     },
     {
-      "file": "js/chunks/mentions-legales-NRY522PX.js",
+      "file": "js/chunks/mentions-legales-GVSSMYD4.js",
       "raw": 1584,
-      "gz": 740,
+      "gz": 741,
       "br": 663
     },
     {
-      "file": "js/chunks/musee-HA7BTBGM.js",
-      "raw": 11153,
-      "gz": 4064,
-      "br": 3667
+      "file": "js/chunks/musee-WPJ32UB7.js",
+      "raw": 11287,
+      "gz": 4130,
+      "br": 3743
     },
     {
-      "file": "js/chunks/not-found-ZCIVC75C.js",
+      "file": "js/chunks/not-found-3K6PBMD2.js",
       "raw": 1309,
       "gz": 711,
-      "br": 624
+      "br": 613
     },
     {
-      "file": "js/chunks/oeuvre-TLOOPABM.js",
-      "raw": 2957,
-      "gz": 1467,
-      "br": 1336
+      "file": "js/chunks/oeuvre-C5CYQNX7.js",
+      "raw": 2895,
+      "gz": 1455,
+      "br": 1342
     },
     {
-      "file": "js/chunks/salle-RMSGK33K.js",
-      "raw": 2432,
-      "gz": 1215,
-      "br": 1101
+      "file": "js/chunks/player-K4TS5XT6.js",
+      "raw": 17067,
+      "gz": 6199,
+      "br": 5644
     },
     {
-      "file": "js/chunks/visite-VIKQSVUM.js",
-      "raw": 5806,
-      "gz": 2676,
-      "br": 2406
+      "file": "js/chunks/salle-7BPG2JS2.js",
+      "raw": 2631,
+      "gz": 1309,
+      "br": 1206
     },
     {
-      "file": "js/chunks/visites-FOPQNDNY.js",
+      "file": "js/chunks/visite-ORZD544C.js",
+      "raw": 6321,
+      "gz": 2894,
+      "br": 2613
+    },
+    {
+      "file": "js/chunks/visites-UW4P4RJM.js",
       "raw": 1258,
       "gz": 748,
-      "br": 655
+      "br": 656
     },
     {
       "file": "robots.txt",

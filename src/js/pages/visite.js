@@ -4,7 +4,7 @@
 import { svg, arrowLeft, arrowRight, check, hourglass } from '../lib/icons.js';
 import { getIndex, getSalle } from '../lib/musee-data.js';
 import { el, badge, stateMessage, plural, tourCard } from '../lib/musee-ui.js';
-import { audioguideButton } from '../lib/audioguide.js';
+import { listenControls, trackFromOeuvre } from '../lib/listen.js';
 import { reducedMotion } from '../lib/reveal.js';
 
 export default async function mount(root, { signal, params }) {
@@ -67,6 +67,28 @@ export default async function mount(root, { signal, params }) {
     );
     root.querySelector('.lead').after(banner);
   }
+
+  // Whole-tour playlist. Once started, the screen follows the voice from step to step.
+  let following = false;
+  const tourListen = listenControls({
+    label: 'Écouter toute la visite',
+    queueLabel: 'Ajouter la visite à la file',
+    signal,
+    getTracks: async () => {
+      const rooms = await Promise.all([...new Set(steps.map((s) => s.salle))].map((id) => getSalle(id, signal)));
+      const full = new Map(rooms.flatMap((r) => r.oeuvres).map((o) => [o.id, o]));
+      following = true;
+      return steps.map((s) =>
+        trackFromOeuvre(full.get(s.id) ?? { ...s, texte: s.resume }, salleById.get(s.salle)?.court),
+      );
+    },
+    onState: (s) => {
+      if (!following || !s.track || signal.aborted) return;
+      const i = steps.findIndex((x) => x.id === s.track.id);
+      if (i >= 0 && i + 1 !== step) show(i + 1, Math.sign(i + 1 - step));
+    },
+  });
+  if (tourListen) root.querySelector('.tour-head').append(tourListen);
   const stage = root.querySelector('.tour-stage');
   const fill = root.querySelector('.tour-progress-fill');
   const dots = root.querySelector('.tour-dots');
@@ -163,12 +185,14 @@ export default async function mount(root, { signal, params }) {
           if (!full) return;
           text.textContent = full.texte;
           if (full.qui) text.after(el('p', 'cartel-who', full.qui));
-          const audio = audioguideButton(
-            () =>
-              `${full.titre}. ${full.futur ? `Souvenir du futur, imaginé, en ${full.annee}` : `En ${full.annee}`}. ${full.texte}`,
-            { signal: stepSignal(id) },
-          );
-          if (audio) actions.prepend(audio);
+          const listen = listenControls({
+            getTracks: () => [trackFromOeuvre(full, salleById.get(full.salle)?.court)],
+            id: full.id,
+            label: 'Écouter cette étape',
+            queueLabel: null,
+            signal: stepSignal(id),
+          });
+          if (listen) actions.prepend(listen);
         })
         .catch(() => {}); // the short summary stays displayed if the room file cannot be loaded
     }

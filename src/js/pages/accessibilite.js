@@ -40,11 +40,12 @@ export default function mount(root, { signal }) {
       <section>
         <h2 id="audioguide">Audioguide</h2>
         <ul>
-          <li>Chaque œuvre, chaque salle et chaque visite peut être écoutée. La lecture utilise la synthèse vocale de votre navigateur : rien n’est téléchargé et rien ne démarre sans que vous appuyiez sur « Écouter ».</li>
+          <li>Chaque œuvre, chaque salle et chaque visite peut être écoutée. La lecture utilise la synthèse vocale de votre navigateur : aucun fichier audio n’est téléchargé par le site et rien ne démarre sans que vous appuyiez sur « Écouter ».</li>
           <li>La phrase en cours de lecture est affichée sous le lecteur, pour suivre le texte des yeux.</li>
           <li>Vitesse (0,75 à 2 fois), volume, choix de la voix française et file d’écoute sont réglables à tout moment.</li>
           <li>Si votre navigateur ne propose pas de synthèse vocale, les boutons d’écoute ne sont pas affichés.</li>
           <li>Le texte est toujours lu par une voix française. Si aucune n’est installée sur votre appareil, l’audioguide l’indique au lieu de lire le français avec une voix étrangère.</li>
+          <li>Dans Chrome, la voix « Google français » (en ligne) est choisie en priorité : nous avons constaté qu’un Chrome ouvert depuis longtemps peut lire avec la voix anglaise du système, quelle que soit la voix française demandée. Sans connexion, l’audioguide passe tout seul à une voix de l’appareil.</li>
         </ul>
       </section>
       <section>
